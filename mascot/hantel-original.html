@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hantel – Original</title>
-<meta name="claude:search" content="Interaktive Vorschau eines Fitness-App-Maskottchens: eine schwarze Cartoon-Hantel mit Gesicht auf dem Griff, Muskelarmen, weißen Handgelenkbändern und Sneakern, gezeigt als Original-Bild auf schwarzem Hintergrund. Man wechselt zwischen fünf Stimmungen (normal, stolz, feiernd, genervt, müde); die Figur bewegt sich passend, dazu gibt es Effekte und freche Sprüche in einer Sprechblase.">
+<title>Hantel – Stimmungen</title>
+<meta name="claude:search" content="Interaktive Vorschau eines Fitness-App-Maskottchens: eine schwarze Cartoon-Hantel mit Gesicht auf dem Griff, Muskelarmen, weißen Handgelenkbändern und Sneakern, gezeigt als Original-Bild auf schwarzem Hintergrund. Man wechselt zwischen fünf App-Stimmungen (normal, stolz, feiernd, genervt, müde) und 17 weiteren Posen wie Winken, Trophäe, Liegestütze oder Couch; die Figur bewegt sich passend, dazu gibt es freche Sprüche in einer Sprechblase.">
 <style>
   :root { --bg: #000; --panel: #14141a; --line: #26262f; --text: #f3f3f8; --muted: #9a9ab0; --accent: #b8f53c; --glow: #3a3a52; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -16,7 +16,7 @@
   .sub { color: var(--muted); font-size: 13px; margin-top: 2px; font-weight: 600; }
 
   .stage { position: relative; margin-top: 14px; border-radius: 28px; overflow: hidden; border: 2px solid var(--line);
-    background: radial-gradient(75% 60% at 50% 62%, var(--glow) 0%, #000 72%); transition: background .5s; padding: 16px 0 0; }
+    background: radial-gradient(75% 60% at 50% 62%, color-mix(in srgb, var(--glow) 45%, #000) 0%, #000 72%); transition: background .5s; padding: 16px 0 0; }
   .bubble { position: relative; margin: 0 16px 6px; min-height: 64px; background: #fff; color: #14141a; border-radius: 20px;
     padding: 13px 16px; font-weight: 800; font-size: 16px; line-height: 1.3; display: flex; align-items: center;
     justify-content: center; text-align: center; transform-origin: 50% 100%; z-index: 3; }
@@ -26,8 +26,9 @@
   @keyframes pop { from { transform: scale(.85); opacity: .2; } to { transform: scale(1); opacity: 1; } }
 
   .figbox { position: relative; width: 100%; aspect-ratio: 1 / 1; cursor: pointer; }
-  .fig { position: absolute; inset: 0; transform-origin: 50% 90%; animation: breathe 3.4s ease-in-out infinite; }
-  .fig img { width: 100%; height: 100%; display: block; mix-blend-mode: screen; user-select: none; -webkit-user-drag: none; }
+  .fig { position: absolute; inset: 0; transform-origin: 50% 90%; animation: breathe 3.4s ease-in-out infinite; mix-blend-mode: screen; }
+  .fig img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .22s; user-select: none; -webkit-user-drag: none; }
+  .fig img.on { opacity: 1; }
   .fx { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
   .fx svg { width: 100%; height: 100%; overflow: visible; }
 
@@ -45,18 +46,9 @@
   /* Genervt */
   [data-state="annoyed"] .fig { animation: grumble .28s ease-in-out infinite alternate; }
   @keyframes grumble { from { transform: translateX(-.8%) rotate(-.8deg); } to { transform: translateX(.8%) rotate(.8deg); } }
-  [data-state="annoyed"] .fx-annoyed { opacity: 1; }
-  .drop { animation: drip 1.6s ease-in infinite; transform-box: fill-box; }
-  @keyframes drip { 0% { transform: translateY(-6px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(34px); opacity: 0; } }
-  .vein { animation: pulse .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
-  @keyframes pulse { from { transform: scale(.9); } to { transform: scale(1.15); } }
   /* Müde */
-  [data-state="tired"] .fig { animation: droop 4.6s ease-in-out infinite; filter: brightness(.82); }
+  [data-state="tired"] .fig { animation: droop 4.6s ease-in-out infinite; }
   @keyframes droop { 0%,100% { transform: rotate(3deg) translateY(2%) scale(1,.97); } 50% { transform: rotate(5.5deg) translateY(3%) scale(1,.96); } }
-  [data-state="tired"] .fx-tired { opacity: 1; }
-  .z1 { animation: zfloat 3s ease-out infinite; } .z2 { animation: zfloat 3s ease-out infinite .9s; } .z3 { animation: zfloat 3s ease-out infinite 1.8s; }
-  @keyframes zfloat { 0% { opacity: 0; transform: translate(0,12px) scale(.6); } 25% { opacity: 1; }
-    100% { opacity: 0; transform: translate(14px,-40px) scale(1.15); } }
 
   .shadow { position: absolute; left: 22%; right: 22%; bottom: 3%; height: 5%; background: radial-gradient(closest-side, rgba(255,255,255,.10), transparent); }
   .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
@@ -68,40 +60,35 @@
   .chip { appearance: none; border: 2px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 14px;
     padding: 10px 2px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: all .2s; }
   .chip[aria-pressed="true"] { background: var(--accent); color: #10130a; border-color: var(--accent); }
+  .sec { margin: 22px 0 8px; font-size: 13px; font-weight: 900; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pose { appearance: none; border: 2px solid var(--line); background: #000; border-radius: 14px; padding: 0 0 6px; color: var(--muted); font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; overflow: hidden; transition: border-color .2s; }
+  .pose img { width: 100%; display: block; aspect-ratio: 1; object-fit: cover; }
+  .pose[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
   .info { margin-top: 14px; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 13px 16px;
     font-size: 14px; color: var(--muted); line-height: 1.45; font-weight: 600; }
   .info b { color: var(--text); font-weight: 800; }
   .hint { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); font-weight: 600; }
-  @media (prefers-reduced-motion: reduce) { .fig, .spark, .drop, .vein, .z1, .z2, .z3, .confetti i, .bubble { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .fig, .spark, .confetti i, .bubble { animation: none !important; } }
 </style>
 </head>
 <body>
 <main class="app">
   <h1>Hantel</h1>
-  <div class="sub">Original-Bild · Bewegung und Effekte pro Stimmung</div>
+  <div class="sub">Original-Look · 5 App-Stimmungen + 17 Posen</div>
 
   <section class="stage" id="stage" data-state="neutral">
     <div class="bubble" id="bubble"></div>
     <div class="figbox" id="figbox">
       <div class="shadow"></div>
-      <div class="fig"><img src="assets/hantel-original.webp" alt="Hantel-Maskottchen" draggable="false"></div>
+      <div class="fig" id="fig"></div>
 
       <div class="fx fx-proud"><svg viewBox="0 0 100 100">
         <g fill="#fff"><path class="spark" d="M16 22 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/>
         <path class="spark" d="M84 18 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/>
         <path class="spark" d="M90 52 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z"/></g></svg></div>
 
-      <div class="fx fx-annoyed"><svg viewBox="0 0 100 100">
-        <path class="drop" d="M64 22 Q69 31 64 36 Q59 31 64 22z" fill="#7ad7ff"/>
-        <g class="vein" fill="none" stroke="#ff4d4d" stroke-width="2.2" stroke-linecap="round">
-          <path d="M27 20 q3.5 -1 4.5 -4.5"/><path d="M37 15.5 q1 3.5 4.5 4.5"/>
-          <path d="M27 28 q3.5 1 4.5 4.5"/><path d="M37 32.5 q1 -3.5 4.5 -4.5"/></g></svg></div>
 
-      <div class="fx fx-tired"><svg viewBox="0 0 100 100">
-        <g font-family="Nunito, ui-rounded, system-ui, sans-serif" font-weight="900" fill="#b7a8ff">
-          <text class="z1" x="72" y="44" font-size="9">Z</text>
-          <text class="z2" x="80" y="38" font-size="7">Z</text>
-          <text class="z3" x="86" y="33" font-size="5">z</text></g></svg></div>
       <div class="confetti" id="confetti"></div>
     </div>
   </section>
@@ -114,7 +101,9 @@
     <button class="chip" data-state="tired" aria-pressed="false">Müde</button>
   </nav>
   <div class="info" id="info"></div>
-  <div class="hint">Tipp auf die Hantel für einen neuen Spruch</div>
+  <div class="sec">Weitere Posen</div>
+  <div class="grid" id="grid"></div>
+  <div class="hint">Tipp auf die Hantel für einen neuen Spruch · Posen unten antippen</div>
 </main>
 <script>
 (() => {
@@ -124,17 +113,55 @@
   const confetti = document.getElementById('confetti');
   const chips = [...document.querySelectorAll('.chip')];
   const STATES = {
-    neutral: { glow: '#3a3a52', trigger: 'Home-Screen an einem normalen Tag.',
+    neutral: { img: 'neutral', glow: '#3a3a52', trigger: 'Home-Screen an einem normalen Tag.',
       lines: ['Na? Ich wiege 20 kg. Mein Ego wiegt mehr.', 'Heb mich auf. Ich beiße nicht. Ich drücke nur.', 'Heute Pull-Day. Zeig mir, was du hast.', 'Kurze Frage: Warum liege ich hier noch rum?'] },
-    proud: { glow: '#6a5a1c', trigger: 'Streak ab 7 Tagen, Level-Up, Wochenziel erreicht.',
+    proud: { img: 'proud', glow: '#6a5a1c', trigger: 'Streak ab 7 Tagen, Level-Up, Wochenziel erreicht.',
       lines: ['7 Tage am Stück. Fast schon verdächtig.', 'Du wirst stärker. Ich spür’s. Ich bin ja dabei.', 'Level 12. Ich sag nix. Ich glänze nur.', 'Konstanz schlägt Motivation. Du hast beides.'] },
-    celebrate: { glow: '#7a2a56', trigger: 'Neuer Rekord, Workout abgeschlossen, Skill-Stufe geschafft.',
+    celebrate: { img: 'celebrate', glow: '#7a2a56', trigger: 'Neuer Rekord, Workout abgeschlossen, Skill-Stufe geschafft.',
       lines: ['NEUER REKORD! Ich bin nicht gerührt. Ich bin Eisen.', 'Workout geschafft. Ich hab kaum geschwitzt. (Gelogen.)', 'Muscle-Up gelandet! Ich verbeuge mich. Ganz kurz.', 'Boom. Das war sauber.'] },
-    annoyed: { glow: '#6a2a1c', trigger: 'Nach 3 Tagen ohne Training oder wenn der Streak reißt.',
+    annoyed: { img: 'annoyed', glow: '#6a2a1c', trigger: 'Nach 3 Tagen ohne Training oder wenn der Streak reißt.',
       lines: ['3 Tage Pause. Ich staube schon ein.', 'Ich warte. Ich bin schwer zu übersehen.', 'Dein Streak ist weg. Ich bin nicht sauer. Nur… schwer enttäuscht.', 'Das Sofa führt gerade 3:0.'] },
-    tired: { glow: '#1f2a5c', trigger: 'Ruhetag oder spätabends nach 22 Uhr.',
+    tired: { img: 'tired', glow: '#1f2a5c', trigger: 'Ruhetag oder spätabends nach 22 Uhr.',
       lines: ['Es ist 23 Uhr. Training morgen, versprochen?', 'Zzz… Pausentag. Ich nenn das Regeneration.', 'Muskeln wachsen im Schlaf. Ich geh mit gutem Beispiel voran.'] }
   };
+  const POSES = {
+    smirk: ['Schmunzler', 'Ich weiß was, das du nicht weißt: Du schaffst noch einen Satz.'],
+    laugh: ['Lachen', 'Du wolltest heute wirklich Beine auslassen? Ha!'],
+    angry: ['Wütend', 'Der Hocker hat meinen Platz geklaut. Ich sehe ihn.'],
+    sleep: ['Schlafen', 'Zzz… wecke mich, wenn die Pause vorbei ist.'],
+    sad: ['Traurig', 'Du hast mich vergessen. Ich bin nicht enttäuscht. Doch, bin ich.'],
+    exhausted: ['Erledigt', 'Letzter Satz. Mein Wasser ist leer. Meine Würde auch.'],
+    shocked: ['Schock', 'Du hast gerade 10 kg draufgelegt?!'],
+    wink: ['Zwinkern', 'Das bleibt unter uns. Auch die Pizza von gestern.'],
+    wave: ['Winken', 'Hey, schön dich zu sehen! Bereit?'],
+    point: ['Zeigen', 'Du. Ja, du. Heute ist Trainingstag.'],
+    thumbsup: ['Daumen hoch', 'Saubere Technik. Weiter so.'],
+    trophy: ['Pokal', 'Neuer Bestwert! Der Pokal gehört dir. Ich halte ihn nur kurz.'],
+    run: ['Laufen', 'Aufwärmen! Zwei Minuten, dann Eisen.'],
+    pushup: ['Liegestütze', 'Noch 5. Ich zähle mit. Laut.'],
+    squat: ['Kniebeuge', 'Tiefer. Noch tiefer. Okay, jetzt.'],
+    jump: ['Springen', 'Ich hüpf mal kurz vor Freude.'],
+    drink: ['Trinken', 'Trinkpause. Danach geht’s weiter.'],
+    couch: ['Couch', 'Ruhetag. Ich plane ihn mit Chips.'],
+    stretch: ['Dehnen', 'Dehnen nicht vergessen. Deine Hüfte dankt es dir.'],
+    watch: ['Uhr', 'Pausenzeit: 90 Sekunden. Ich schau auf die Uhr.']
+  };
+  const fig = document.getElementById('fig');
+  const grid = document.getElementById('grid');
+  const imgs = {};
+  const getImg = n => {
+    if (!imgs[n]) { const i = document.createElement('img'); i.src = 'assets/moods/' + n + '.webp'; i.alt = ''; i.draggable = false; fig.appendChild(i); imgs[n] = i; }
+    return imgs[n];
+  };
+  let shown = null;
+  const show = n => { if (shown) imgs[shown].classList.remove('on'); getImg(n).classList.add('on'); shown = n; };
+  Object.keys(STATES).forEach(getImg);
+  Object.keys(POSES).forEach(k => {
+    const b = document.createElement('button'); b.className = 'pose'; b.dataset.pose = k; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<img src="assets/moods/' + k + '.webp" alt="" loading="lazy"><span>' + POSES[k][0] + '</span>';
+    b.addEventListener('click', () => showPose(k));
+    grid.appendChild(b);
+  });
   let state = 'neutral'; const last = {};
   const pick = n => { const a = STATES[n].lines; let i; do { i = Math.floor(Math.random() * a.length); } while (a.length > 1 && i === last[n]); last[n] = i; return a[i]; };
   const say = t => { bubble.textContent = t; bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop'); };
@@ -156,14 +183,27 @@
     state = n; stage.dataset.state = n;
     stage.style.setProperty('--glow', STATES[n].glow);
     chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.state === n)));
+    document.querySelectorAll('.pose').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    show(STATES[n].img);
     info.innerHTML = '<b>Auslöser in der App:</b> ' + STATES[n].trigger;
     if (newLine) say(pick(n));
     if (n === 'celebrate') burst();
   }
+  function showPose(k) {
+    state = 'neutral'; stage.dataset.state = 'neutral';
+    stage.style.setProperty('--glow', '#3a3a52');
+    chips.forEach(c => c.setAttribute('aria-pressed', 'false'));
+    document.querySelectorAll('.pose').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pose === k)));
+    show(k);
+    info.innerHTML = '<b>Pose „' + POSES[k][0] + '“:</b> frei einsetzbar, z. B. in Übungen, Pausen oder Erfolgs-Popups.';
+    say(POSES[k][1]);
+    stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   chips.forEach(c => c.addEventListener('click', () => setState(c.dataset.state)));
-  document.getElementById('figbox').addEventListener('click', () => { say(pick(state)); if (state === 'celebrate') burst(); });
+  document.getElementById('figbox').addEventListener('click', () => { if (stage.dataset.state === 'neutral' && shown !== 'neutral') return; say(pick(state)); if (state === 'celebrate') burst(); });
   const q = new URLSearchParams(location.search).get('state');
-  setState(STATES[q] ? q : 'neutral');
+  const qp = new URLSearchParams(location.search).get('pose');
+  if (POSES[qp]) showPose(qp); else setState(STATES[q] ? q : 'neutral');
 })();
 </script>
 </body>
