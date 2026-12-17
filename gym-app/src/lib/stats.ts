@@ -67,3 +67,18 @@ export const fmtDuration = (ms: number) => {
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}:${String(s).padStart(2, '0')}`;
 };
 export const fmtKg = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')} t` : `${Math.round(n)} kg`);
+
+/** Die Sätze der Übung aus den letzten n Workouts, neueste zuerst. */
+export function recentSessions(history: Workout[], exerciseId: string, n = 5) {
+  return [...history]
+    .sort((a, b) => b.startedAt - a.startedAt)
+    .flatMap((w) => {
+      const ex = w.exercises.find((e) => e.exerciseId === exerciseId);
+      const sets = ex ? ex.sets.filter((x) => x.done) : [];
+      return sets.length ? [{ at: w.startedAt, sets }] : [];
+    })
+    .slice(0, n);
+}
+
+export const fmtSet = (s: { kg: number; reps: number }, timed?: boolean) =>
+  `${s.kg > 0 ? `${String(s.kg).replace('.', ',')} kg × ` : ''}${s.reps}${timed ? ' s' : ''}`;

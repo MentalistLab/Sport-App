@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ExercisePicker } from '../components/ExercisePicker';
+import { Image } from 'expo-image';
 import { Mascot } from '../components/Mascot';
 import { RoutineEditor } from '../components/RoutineEditor';
 import { Btn, Card, H1, Muted } from '../components/ui';
 import { C, R } from '../constants/theme';
 import { byId, TEMPLATES } from '../data/exercises';
-import { Mood } from '../lib/mascot';
-import { est1rm, fmtDuration, fmtKg, records, setCount, volume } from '../lib/stats';
+import { Mood, MOODS } from '../lib/mascot';
+import { est1rm, fmtDuration, fmtKg, fmtSet, records, recentSessions, setCount, volume } from '../lib/stats';
 import { useStore } from '../store/store';
 import { Routine, Workout } from '../store/types';
 
@@ -179,7 +180,10 @@ export default function WorkoutScreen() {
         const left = rest ? Math.ceil((rest.end - now) / 1000) : 0;
         if (rest && left > 0) return (
           <View style={s.rest}>
-            <Text style={s.restTime}>⏳ Pause {fmtDuration(left * 1000)}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+              <Image source={MOODS[restLen >= 120 ? 'drink' : 'watch']} style={s.restImg} contentFit="contain" />
+              <Text style={s.restTime}>{fmtDuration(left * 1000)}</Text>
+            </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Btn label="−15" kind="ghost" small onPress={() => { const r = { end: rest.end - 15000, fired: false }; restRef.current = r; setRest(r); }} />
               <Btn label="+15" kind="ghost" small onPress={() => { const r = { end: rest.end + 15000, fired: false }; restRef.current = r; setRest(r); }} />
@@ -188,9 +192,12 @@ export default function WorkoutScreen() {
           </View>
         );
         if (rest) return (
-          <Pressable onPress={stopRest} style={[s.rest, { backgroundColor: C.accent }]}>
-            <Text style={[s.restTime, { color: C.accentText }]}>Los! Nächster Satz 💪</Text>
-            <Text style={{ color: C.accentText, fontWeight: '900' }}>OK</Text>
+          <Pressable onPress={stopRest} style={[s.rest, { borderBottomColor: C.accent }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Image source={MOODS.point} style={s.restImg} contentFit="contain" />
+              <Text style={[s.restTime, { color: C.accent }]}>Los! Nächster Satz</Text>
+            </View>
+            <Text style={{ color: C.accent, fontWeight: '900' }}>OK</Text>
           </Pressable>
         );
         return (
@@ -209,6 +216,7 @@ export default function WorkoutScreen() {
         {active.exercises.map((ex, i) => {
           const def = byId(ex.exerciseId);
           const timed = def?.timed;
+          const prev = recentSessions(history, ex.exerciseId, 1)[0]?.sets ?? [];
           return (
             <Card key={i + ex.exerciseId}>
               <View style={s.exHead}>
@@ -222,6 +230,7 @@ export default function WorkoutScreen() {
               </View>
               <View style={s.setHead}>
                 <Text style={[s.th, { width: 28 }]}>#</Text>
+                <Text style={[s.th, { width: 70 }]}>Zuletzt</Text>
                 <Text style={[s.th, { flex: 1 }]}>{def?.kind === 'Calisthenics' ? '+ kg' : 'kg'}</Text>
                 <Text style={[s.th, { flex: 1 }]}>{timed ? 'Sek.' : 'Wdh.'}</Text>
                 <View style={{ width: 84 }} />
@@ -229,6 +238,7 @@ export default function WorkoutScreen() {
               {ex.sets.map((x, j) => (
                 <View key={`${i}-${j}-${ex.sets.length}`} style={[s.setRow, x.done && { backgroundColor: 'rgba(184,245,60,.12)' }]}>
                   <Text style={[s.setNo, { width: 28 }]}>{j + 1}</Text>
+                  <Text style={s.prev} numberOfLines={1}>{prev[j] ? fmtSet(prev[j], timed) : '–'}</Text>
                   <View style={{ flex: 1 }}><NumInput value={x.kg} placeholder="0" onChange={(n) => st.updateSet(i, j, { kg: n })} /></View>
                   <View style={{ flex: 1 }}><NumInput value={x.reps} placeholder="0" onChange={(n) => st.updateSet(i, j, { reps: n })} /></View>
                   <Pressable onPress={() => { st.updateSet(i, j, { done: !x.done }); if (!x.done) startRest(restLen); }} style={[s.check, x.done && { backgroundColor: C.accent, borderColor: C.accent }]} accessibilityLabel="Satz abhaken">
@@ -264,12 +274,14 @@ const s = StyleSheet.create({
   setHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   th: { color: C.muted, fontSize: 11, fontWeight: '900', textTransform: 'uppercase', textAlign: 'center' },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, borderRadius: R.sm },
+  prev: { width: 70, color: C.muted, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   setNo: { color: C.muted, fontWeight: '900', textAlign: 'center' },
   input: { backgroundColor: C.card2, borderRadius: R.sm, color: C.text, fontSize: 17, fontWeight: '800', textAlign: 'center', paddingVertical: 9 },
   check: { width: 40, height: 40, borderRadius: 12, borderWidth: 2, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   sec: { color: C.muted, fontSize: 12, fontWeight: '900', letterSpacing: 1, textTransform: 'uppercase', marginTop: 22, marginBottom: 10 },
   link: { color: C.muted, fontWeight: '800', fontSize: 12 },
-  rest: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.card2, borderBottomWidth: 2, borderBottomColor: C.line },
+  rest: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#000', borderBottomWidth: 2, borderBottomColor: C.line },
+  restImg: { width: 52, height: 52 },
   restTime: { color: C.text, fontSize: 17, fontWeight: '900' },
   restIdle: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 2, borderBottomColor: C.line },
   restLabel: { color: C.muted, fontWeight: '800', fontSize: 12, flex: 1 },
