@@ -1,13 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
 import { lastSet } from '../lib/stats';
-import { Routine, SetEntry, State, Workout } from './types';
+import { DEFAULT_SETTINGS, Routine, SetEntry, Settings, State, Workout } from './types';
 
 const KEY = 'hantel:v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 type Action =
-  | { t: 'load'; history: Workout[]; active: Workout | null; routines: Routine[] }
+  | { t: 'load'; history: Workout[]; active: Workout | null; routines: Routine[]; settings: Settings }
+  | { t: 'settings'; patch: Partial<Settings> }
+  | { t: 'reset' }
   | { t: 'saveRoutine'; routine: Routine }
   | { t: 'deleteRoutine'; id: string }
   | { t: 'start'; name: string; exerciseIds: string[]; history: Workout[] }
@@ -29,7 +31,9 @@ function reducer(s: State, a: Action): State {
   const act = s.active;
   const upd = (fn: (w: Workout) => Workout): State => (act ? { ...s, active: fn(act) } : s);
   switch (a.t) {
-    case 'load': return { loaded: true, history: a.history, active: a.active, routines: a.routines };
+    case 'load': return { loaded: true, history: a.history, active: a.active, routines: a.routines, settings: a.settings };
+    case 'settings': return { ...s, settings: { ...s.settings, ...a.patch } };
+    case 'reset': return { ...s, history: [], active: null, routines: [] };
     case 'saveRoutine': return { ...s, routines: s.routines.some((r) => r.id === a.routine.id) ? s.routines.map((r) => (r.id === a.routine.id ? a.routine : r)) : [...s.routines, a.routine] };
     case 'deleteRoutine': return { ...s, routines: s.routines.filter((r) => r.id !== a.id) };
     case 'start':
@@ -73,25 +77,27 @@ type Ctx = {
   deleteWorkout: (id: string) => void;
   saveRoutine: (name: string, exerciseIds: string[], id?: string) => void;
   deleteRoutine: (id: string) => void;
+  setSettings: (patch: Partial<Settings>) => void;
+  resetData: () => void;
 };
 const StoreCtx = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, { loaded: false, history: [], active: null, routines: [] });
+  const [state, dispatch] = useReducer(reducer, { loaded: false, history: [], active: null, routines: [], settings: DEFAULT_SETTINGS });
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         const d = raw ? JSON.parse(raw) : null;
-        dispatch({ t: 'load', history: d?.history ?? [], active: d?.active ?? null, routines: d?.routines ?? [] });
+        dispatch({ t: 'load', history: d?.history ?? [], active: d?.active ?? null, routines: d?.routines ?? [], settings: { ...DEFAULT_SETTINGS, ...(d?.settings ?? {}) } });
       })
-      .catch(() => dispatch({ t: 'load', history: [], active: null, routines: [] }));
+      .catch(() => dispatch({ t: 'load', history: [], active: null, routines: [], settings: DEFAULT_SETTINGS }));
   }, []);
 
   useEffect(() => {
     if (!state.loaded) return;
-    AsyncStorage.setItem(KEY, JSON.stringify({ history: state.history, active: state.active, routines: state.routines })).catch(() => {});
-  }, [state.history, state.active, state.routines, state.loaded]);
+    AsyncStorage.setItem(KEY, JSON.stringify({ history: state.history, active: state.active, routines: state.routines, settings: state.settings })).catch(() => {});
+  }, [state.history, state.active, state.routines, state.settings, state.loaded]);
 
   const api = useMemo<Ctx>(() => ({
     state,
@@ -110,6 +116,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     deleteWorkout: (id) => dispatch({ t: 'deleteWorkout', id }),
     saveRoutine: (name, exerciseIds, id) => dispatch({ t: 'saveRoutine', routine: { id: id ?? uid(), name: name.trim() || 'Meine Routine', exerciseIds } }),
     deleteRoutine: (id) => dispatch({ t: 'deleteRoutine', id }),
+    setSettings: (patch) => dispatch({ t: 'settings', patch }),
+    resetData: () => dispatch({ t: 'reset' }),
   }), [state]);
 
   return <StoreCtx.Provider value={api}>{children}</StoreCtx.Provider>;

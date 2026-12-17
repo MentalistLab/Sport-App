@@ -25,6 +25,7 @@ export default function Layout() {
         <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} /> }} />
         <Tabs.Screen name="workout" options={{ title: 'Training', tabBarIcon: ({ focused }) => <TabIcon emoji="🏋️" focused={focused} /> }} />
         <Tabs.Screen name="exercises" options={{ title: 'Übungen', tabBarIcon: ({ focused }) => <TabIcon emoji="📚" focused={focused} /> }} />
+        <Tabs.Screen name="settings" options={{ href: null }} />
         <Tabs.Screen name="progress" options={{ title: 'Fortschritt', tabBarIcon: ({ focused }) => <TabIcon emoji="📈" focused={focused} /> }} />
       </Tabs>
     </StoreProvider>

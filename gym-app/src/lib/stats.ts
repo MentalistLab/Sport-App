@@ -1,4 +1,5 @@
 import { Workout } from '../store/types';
+import { fmtNum, toUnit, Unit } from './units';
 
 const DAY = 86400000;
 export const dayKey = (t: number) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
@@ -66,7 +67,10 @@ export const fmtDuration = (ms: number) => {
   const m = Math.max(0, Math.floor(ms / 60000)); const s = Math.max(0, Math.floor(ms / 1000) % 60);
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}:${String(s).padStart(2, '0')}`;
 };
-export const fmtKg = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')} t` : `${Math.round(n)} kg`);
+export const fmtKg = (n: number, unit: Unit = 'kg') => {
+  if (unit === 'lb') return `${Math.round(toUnit(n, 'lb')).toLocaleString('de-DE')} lb`;
+  return n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')} t` : `${Math.round(n)} kg`;
+};
 
 /** Die Sätze der Übung aus den letzten n Workouts, neueste zuerst. */
 export function recentSessions(history: Workout[], exerciseId: string, n = 5) {
@@ -80,5 +84,5 @@ export function recentSessions(history: Workout[], exerciseId: string, n = 5) {
     .slice(0, n);
 }
 
-export const fmtSet = (s: { kg: number; reps: number }, timed?: boolean) =>
-  `${s.kg > 0 ? `${String(s.kg).replace('.', ',')} kg × ` : ''}${s.reps}${timed ? ' s' : ''}`;
+export const fmtSet = (s: { kg: number; reps: number }, timed?: boolean, unit: Unit = 'kg') =>
+  `${s.kg > 0 ? `${fmtNum(toUnit(s.kg, unit))} ${unit} × ` : ''}${s.reps}${timed ? ' s' : ''}`;

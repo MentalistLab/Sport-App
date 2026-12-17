@@ -3,13 +3,14 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { C } from '../constants/theme';
 import { Exercise } from '../data/exercises';
 import { est1rm, fmtSet, records, recentSessions } from '../lib/stats';
+import { toUnit, Unit } from '../lib/units';
 import { Workout } from '../store/types';
 import { Btn, Card, Label, Muted } from './ui';
 
 const fmtDate = (t: number) => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
 
-export function ExerciseDetail({ exercise, history, canAdd, onAdd, onClose }: {
-  exercise: Exercise | null; history: Workout[]; canAdd: boolean; onAdd: () => void; onClose: () => void;
+export function ExerciseDetail({ exercise, history, unit, canAdd, onAdd, onClose }: {
+  exercise: Exercise | null; history: Workout[]; unit: Unit; canAdd: boolean; onAdd: () => void; onClose: () => void;
 }) {
   if (!exercise) return null;
   const rec = records(history)[exercise.id];
@@ -29,8 +30,8 @@ export function ExerciseDetail({ exercise, history, canAdd, onAdd, onClose }: {
             <Label>Persönlicher Rekord</Label>
             {rec ? (
               <>
-                <Text style={s.big}>{fmtSet(rec, exercise.timed)}</Text>
-                {rec.kg > 0 && <Muted style={{ marginTop: 4 }}>Geschätztes 1RM: {Math.round(est1rm(rec.kg, rec.reps))} kg · {fmtDate(rec.at)}</Muted>}
+                <Text style={s.big}>{fmtSet(rec, exercise.timed, unit)}</Text>
+                {rec.kg > 0 && <Muted style={{ marginTop: 4 }}>Geschätztes 1RM: {Math.round(toUnit(est1rm(rec.kg, rec.reps), unit))} {unit} · {fmtDate(rec.at)}</Muted>}
               </>
             ) : <Muted>Noch kein Eintrag. Trag den ersten Satz ein.</Muted>}
           </Card>
@@ -40,7 +41,7 @@ export function ExerciseDetail({ exercise, history, canAdd, onAdd, onClose }: {
             {sessions.map((x) => (
               <View key={x.at} style={s.sess}>
                 <Text style={s.date}>{fmtDate(x.at)}</Text>
-                <Text style={s.sets}>{x.sets.map((v) => fmtSet(v, exercise.timed)).join('  ·  ')}</Text>
+                <Text style={s.sets}>{x.sets.map((v) => fmtSet(v, exercise.timed, unit)).join('  ·  ')}</Text>
               </View>
             ))}
           </Card>

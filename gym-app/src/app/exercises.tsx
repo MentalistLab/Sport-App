@@ -28,6 +28,7 @@ export default function Exercises() {
       <ExerciseDetail
         exercise={sel}
         history={state.history}
+        unit={state.settings.unit}
         canAdd={!!state.active}
         onAdd={() => { if (sel) addExercise(sel.id); setSel(null); }}
         onClose={() => setSel(null)}

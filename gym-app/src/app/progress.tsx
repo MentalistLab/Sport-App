@@ -5,7 +5,7 @@ import { Mascot } from '../components/Mascot';
 import { Card, H1, Label, Muted } from '../components/ui';
 import { C } from '../constants/theme';
 import { byId } from '../data/exercises';
-import { fmtDuration, fmtKg, records, setCount, startOfDay, volume } from '../lib/stats';
+import { fmtDuration, fmtKg, fmtSet, records, setCount, startOfDay, volume } from '../lib/stats';
 import { useStore } from '../store/store';
 
 const fmtDate = (t: number) => new Date(t).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
@@ -13,6 +13,7 @@ const fmtDate = (t: number) => new Date(t).toLocaleDateString('de-DE', { weekday
 export default function Progress() {
   const { state, deleteWorkout } = useStore();
   const { history } = state;
+  const unit = state.settings.unit;
   const [nowTs] = useState(Date.now);
   const rec = Object.entries(records(history)).sort((a, b) => b[1].at - a[1].at);
 
@@ -50,7 +51,7 @@ export default function Progress() {
                   </View>
                 ))}
               </View>
-              <Muted style={{ marginTop: 8 }}>Diese Woche: {fmtKg(weeks[7])}</Muted>
+              <Muted style={{ marginTop: 8 }}>Diese Woche: {fmtKg(weeks[7], unit)}</Muted>
             </Card>
 
             <Card style={{ marginTop: 12 }}>
@@ -58,7 +59,7 @@ export default function Progress() {
               {rec.slice(0, 8).map(([id, r]) => (
                 <View key={id} style={s.recRow}>
                   <Text style={s.recName}>{byId(id)?.name ?? id}</Text>
-                  <Text style={s.recVal}>{r.kg > 0 ? `${r.kg} kg × ${r.reps}` : `${r.reps} Wdh.`}</Text>
+                  <Text style={s.recVal}>{r.kg > 0 ? fmtSet(r, false, unit) : `${r.reps} Wdh.`}</Text>
                 </View>
               ))}
             </Card>
@@ -71,7 +72,7 @@ export default function Progress() {
                     <Text style={s.wName}>{w.name}</Text>
                     <Pressable onPress={() => del(w.id)} hitSlop={10}><Text style={{ color: C.muted }}>Löschen</Text></Pressable>
                   </View>
-                  <Muted>{fmtDate(w.startedAt)} · {fmtDuration((w.endedAt ?? w.startedAt) - w.startedAt)} · {setCount(w)} Sätze · {fmtKg(volume(w))}</Muted>
+                  <Muted>{fmtDate(w.startedAt)} · {fmtDuration((w.endedAt ?? w.startedAt) - w.startedAt)} · {setCount(w)} Sätze · {fmtKg(volume(w), unit)}</Muted>
                   <Text style={s.wEx} numberOfLines={2}>{w.exercises.map((e) => byId(e.exerciseId)?.name ?? e.exerciseId).join(' · ')}</Text>
                 </Card>
               ))}

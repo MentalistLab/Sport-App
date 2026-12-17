@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Mascot } from '../components/Mascot';
 import { Btn, Card, H1, Muted } from '../components/ui';
@@ -23,8 +23,15 @@ export default function Home() {
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <ScrollView contentContainerStyle={s.pad}>
-        <H1>Hantel</H1>
-        <Muted>Dein Trainingspartner aus Eisen</Muted>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <H1>{state.settings.name ? `Hey, ${state.settings.name}` : 'Hantel'}</H1>
+            <Muted>Dein Trainingspartner aus Eisen</Muted>
+          </View>
+          <Pressable onPress={() => router.push('/settings')} accessibilityLabel="Einstellungen" hitSlop={10} style={s.gear}>
+            <Text style={{ fontSize: 20 }}>⚙️</Text>
+          </Pressable>
+        </View>
 
         <View style={{ marginTop: 14 }}>
           <Mascot mood={mood} size={270} line={active ? 'Trinkpause? Dein Workout läuft noch.' : undefined} />
@@ -75,6 +82,7 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
+  gear: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.card, borderWidth: 2, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   pad: { padding: 16, paddingBottom: 30 },
   row: { flexDirection: 'row', gap: 12, marginTop: 12 },
   stat: { flex: 1 },

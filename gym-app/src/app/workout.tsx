@@ -11,6 +11,7 @@ import { byId, TEMPLATES } from '../data/exercises';
 import { Mood, MOODS } from '../lib/mascot';
 import { est1rm, fmtDuration, fmtKg, fmtSet, records, recentSessions, setCount, volume } from '../lib/stats';
 import { useStore } from '../store/store';
+import { fromUnit, toUnit } from '../lib/units';
 import { Routine, Workout } from '../store/types';
 
 function NumInput({ value, onChange, placeholder }: { value: number; onChange: (n: number) => void; placeholder: string }) {
@@ -36,11 +37,11 @@ type Summary = { w: Workout; xp: number; prs: string[] };
 export default function WorkoutScreen() {
   const st = useStore();
   const { active, history } = st.state;
+  const { unit, restSec: restLen } = st.state.settings;
   const [picker, setPicker] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [summary, setSummary] = useState<Summary | null>(null);
   const [editor, setEditor] = useState<{ routine: Routine | null } | null>(null);
-  const [restLen, setRestLen] = useState(90);
   const [rest, setRest] = useState<{ end: number; fired: boolean } | null>(null);
   const restRef = useRef<{ end: number; fired: boolean } | null>(null);
   const [saved, setSaved] = useState(false);
@@ -94,7 +95,7 @@ export default function WorkoutScreen() {
           <View style={s.sumRow}>
             <Card style={s.sum}><Text style={s.sumBig}>{fmtDuration((summary.w.endedAt ?? 0) - summary.w.startedAt)}</Text><Muted>Dauer</Muted></Card>
             <Card style={s.sum}><Text style={s.sumBig}>{setCount(summary.w)}</Text><Muted>Sätze</Muted></Card>
-            <Card style={s.sum}><Text style={s.sumBig}>{fmtKg(volume(summary.w))}</Text><Muted>Volumen</Muted></Card>
+            <Card style={s.sum}><Text style={s.sumBig}>{fmtKg(volume(summary.w), unit)}</Text><Muted>Volumen</Muted></Card>
           </View>
           <Card style={{ marginTop: 12 }}>
             <Text style={{ color: C.accent, fontWeight: '900', fontSize: 18 }}>+{summary.xp} XP</Text>
@@ -204,7 +205,7 @@ export default function WorkoutScreen() {
           <View style={s.restIdle}>
             <Text style={s.restLabel}>Pause nach Satz</Text>
             {[60, 90, 120, 180].map((n) => (
-              <Pressable key={n} onPress={() => setRestLen(n)} style={[s.restChip, restLen === n && { backgroundColor: C.accent, borderColor: C.accent }]}>
+              <Pressable key={n} onPress={() => st.setSettings({ restSec: n })} style={[s.restChip, restLen === n && { backgroundColor: C.accent, borderColor: C.accent }]}>
                 <Text style={{ color: restLen === n ? C.accentText : C.muted, fontWeight: '800', fontSize: 12 }}>{n} s</Text>
               </Pressable>
             ))}
@@ -231,15 +232,15 @@ export default function WorkoutScreen() {
               <View style={s.setHead}>
                 <Text style={[s.th, { width: 28 }]}>#</Text>
                 <Text style={[s.th, { width: 70 }]}>Zuletzt</Text>
-                <Text style={[s.th, { flex: 1 }]}>{def?.kind === 'Calisthenics' ? '+ kg' : 'kg'}</Text>
+                <Text style={[s.th, { flex: 1 }]}>{def?.kind === 'Calisthenics' ? `+ ${unit}` : unit}</Text>
                 <Text style={[s.th, { flex: 1 }]}>{timed ? 'Sek.' : 'Wdh.'}</Text>
                 <View style={{ width: 84 }} />
               </View>
               {ex.sets.map((x, j) => (
-                <View key={`${i}-${j}-${ex.sets.length}`} style={[s.setRow, x.done && { backgroundColor: 'rgba(184,245,60,.12)' }]}>
+                <View key={`${i}-${j}-${ex.sets.length}-${unit}`} style={[s.setRow, x.done && { backgroundColor: 'rgba(184,245,60,.12)' }]}>
                   <Text style={[s.setNo, { width: 28 }]}>{j + 1}</Text>
-                  <Text style={s.prev} numberOfLines={1}>{prev[j] ? fmtSet(prev[j], timed) : '–'}</Text>
-                  <View style={{ flex: 1 }}><NumInput value={x.kg} placeholder="0" onChange={(n) => st.updateSet(i, j, { kg: n })} /></View>
+                  <Text style={s.prev} numberOfLines={1}>{prev[j] ? fmtSet(prev[j], timed, unit) : '–'}</Text>
+                  <View style={{ flex: 1 }}><NumInput value={toUnit(x.kg, unit)} placeholder="0" onChange={(n) => st.updateSet(i, j, { kg: fromUnit(n, unit) })} /></View>
                   <View style={{ flex: 1 }}><NumInput value={x.reps} placeholder="0" onChange={(n) => st.updateSet(i, j, { reps: n })} /></View>
                   <Pressable onPress={() => { st.updateSet(i, j, { done: !x.done }); if (!x.done) startRest(restLen); }} style={[s.check, x.done && { backgroundColor: C.accent, borderColor: C.accent }]} accessibilityLabel="Satz abhaken">
                     <Text style={{ color: x.done ? C.accentText : C.muted, fontWeight: '900' }}>✓</Text>
