@@ -7,4 +7,5 @@ export type Workout = {
   endedAt?: number;
   exercises: WorkoutExercise[];
 };
-export type State = { loaded: boolean; history: Workout[]; active: Workout | null };
+export type Routine = { id: string; name: string; exerciseIds: string[] };
+export type State = { loaded: boolean; history: Workout[]; active: Workout | null; routines: Routine[] };
