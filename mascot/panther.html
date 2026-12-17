@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panther – Maskottchen</title>
+<meta name="claude:search" content="Interaktive Vorschau eines Maskottchens für eine Fitness-App: ein frecher schwarzer Panther im Cartoon-Stil mit Tanktop. Man wechselt zwischen fünf Stimmungen (normal, stolz, feiernd, genervt, müde), liest seine Sprüche in einer Sprechblase und sieht, wie seine Augen dem Finger folgen. Dunkles Design mit Neongrün als Akzent, ähnlich einem App-Begleiter wie bei Sprachlern-Apps.">
+<style>
+  :root {
+    --bg: #0e0f14;
+    --panel: #171923;
+    --line: #262a38;
+    --text: #f2f3f7;
+    --muted: #9aa0b4;
+    --accent: #c6ff3d;
+    --glow: #c6ff3d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { min-height: 100vh; display: flex; justify-content: center; }
+  .app { width: 100%; max-width: 440px; padding: 20px 18px 40px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  .tag { font-size: 12px; color: var(--muted); }
+
+  .stage { position: relative; margin-top: 14px; border-radius: 28px; overflow: hidden;
+    background: radial-gradient(120% 90% at 50% 55%, color-mix(in srgb, var(--glow) 22%, #14161f) 0%, #0f1117 62%);
+    border: 1px solid var(--line); transition: background .5s; padding: 18px 12px 0; }
+  .bubble { position: relative; margin: 0 auto 10px; max-width: 330px; min-height: 66px;
+    background: #fff; color: #14151b; border-radius: 18px; padding: 14px 16px;
+    font-weight: 650; font-size: 16px; line-height: 1.3; display: flex; align-items: center; text-align: center;
+    justify-content: center; transform-origin: 50% 100%; }
+  .bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 20px; height: 20px;
+    background: #fff; transform: translateX(-50%) rotate(45deg); border-radius: 3px; }
+  .bubble.pop { animation: pop .35s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { from { transform: scale(.85); opacity: .2; } to { transform: scale(1); opacity: 1; } }
+
+  #panther { display: block; width: 100%; height: auto; max-height: 56vh; margin: 8px auto 0; cursor: pointer; overflow: visible; }
+  #panther * { transform-box: view-box; }
+
+  .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .confetti i { position: absolute; left: 50%; top: 38%; width: 9px; height: 14px; border-radius: 2px;
+    animation: fall 1.7s cubic-bezier(.15,.7,.4,1) forwards; opacity: 0; }
+  @keyframes fall {
+    0% { opacity: 1; transform: translate(0,0) rotate(0); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); }
+  }
+
+  .chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 16px; }
+  .chip { appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+    border-radius: 14px; padding: 10px 2px; font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer;
+    transition: all .2s; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: #11130a; border-color: var(--accent); }
+
+  .info { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 14px 16px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .info b { color: var(--text); }
+  .hint { margin-top: 12px; text-align: center; font-size: 12px; color: #6e7489; }
+
+  /* ---------- Panther: Zustände ---------- */
+  #panther .pupil { transform: translate(var(--px, 0px), var(--py, 0px)); transition: transform .14s ease-out; }
+
+  /* Idle-Animationen */
+  #panther .body-bob { transform-origin: 200px 470px; animation: breathe 3.4s ease-in-out infinite; }
+  #panther .head-bob { transform-origin: 200px 290px; animation: headbob 3.4s ease-in-out infinite; }
+  #panther .tail { transform-origin: 292px 400px; animation: tail 3.2s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.012,1.02); } }
+  @keyframes headbob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes tail { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
+
+  /* Pose (mit Übergang) */
+  #panther .pose { transform-origin: 200px 470px; transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
+  #panther .head-pose { transform-origin: 200px 290px; transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
+  #panther .head-pose { transform: rotate(-3deg); }
+
+  #panther .arm { transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
+  #panther .armL { transform-origin: 122px 354px; }
+  #panther .armR { transform-origin: 278px 354px; }
+
+  #panther .lid { transition: transform .3s ease; }
+  #panther .brow { transition: transform .3s ease; }
+
+  /* Mund-Varianten ausblenden */
+  #panther .m { display: none; }
+  #panther .arc { display: none; }
+  #panther .zzz, #panther .sweat { display: none; }
+
+  /* Standard: neutral (Schmunzeln, eine Braue hoch) */
+  #panther .lid { transform: translateY(-62px); }
+  #panther .browL { transform: translateY(-9px) rotate(-8deg); }
+  #panther .browR { transform: translateY(1px) rotate(3deg); }
+  #panther .m-neutral { display: inline; }
+
+  /* STOLZ */
+  #panther[data-state="proud"] .m-neutral { display: none; }
+  #panther[data-state="proud"] .m-proud { display: inline; }
+  #panther[data-state="proud"] .lid { transform: translateY(-14px); }
+  #panther[data-state="proud"] .browL { transform: translateY(-8px) rotate(-6deg); }
+  #panther[data-state="proud"] .browR { transform: translateY(-8px) rotate(6deg); }
+  #panther[data-state="proud"] .head-pose { transform: rotate(-6deg) translateY(-6px); }
+  #panther[data-state="proud"] .pose { transform: scale(1.03); }
+  #panther[data-state="proud"] .armL { transform: rotate(16deg); }
+  #panther[data-state="proud"] .armR { transform: rotate(-16deg); }
+
+  /* FEIERND */
+  #panther[data-state="celebrate"] .m-neutral { display: none; }
+  #panther[data-state="celebrate"] .m-celebrate { display: inline; }
+  #panther[data-state="celebrate"] .eyeball { display: none; }
+  #panther[data-state="celebrate"] .arc { display: inline; }
+  #panther[data-state="celebrate"] .browL { transform: translateY(-14px) rotate(-10deg); }
+  #panther[data-state="celebrate"] .browR { transform: translateY(-14px) rotate(10deg); }
+  #panther[data-state="celebrate"] .head-pose { transform: rotate(0deg) translateY(-4px); }
+  #panther[data-state="celebrate"] .armL { animation: cheerL .5s ease-in-out infinite alternate; }
+  #panther[data-state="celebrate"] .armR { animation: cheerR .5s ease-in-out infinite alternate; }
+  #panther[data-state="celebrate"] .pose { animation: hop .5s ease-in-out infinite alternate; }
+  @keyframes cheerL { from { transform: rotate(140deg); } to { transform: rotate(163deg); } }
+  @keyframes cheerR { from { transform: rotate(-140deg); } to { transform: rotate(-163deg); } }
+  @keyframes hop { from { transform: translateY(0); } to { transform: translateY(-14px); } }
+
+  /* GENERVT */
+  #panther[data-state="annoyed"] .m-neutral { display: none; }
+  #panther[data-state="annoyed"] .m-annoyed { display: inline; }
+  #panther[data-state="annoyed"] .lidL { transform: translateY(-2px) rotate(11deg); }
+  #panther[data-state="annoyed"] .lidR { transform: translateY(-2px) rotate(-11deg); }
+  #panther[data-state="annoyed"] .browL { transform: translateY(4px) rotate(16deg); }
+  #panther[data-state="annoyed"] .browR { transform: translateY(4px) rotate(-16deg); }
+  #panther[data-state="annoyed"] .head-pose { transform: rotate(4deg); }
+  #panther[data-state="annoyed"] .armL { transform: rotate(-6deg); }
+  #panther[data-state="annoyed"] .armR { transform: rotate(6deg); }
+  #panther[data-state="annoyed"] .sweat { display: inline; }
+  #panther[data-state="annoyed"] .tail { animation-duration: 0.9s; }
+
+  /* MÜDE */
+  #panther[data-state="tired"] .m-neutral { display: none; }
+  #panther[data-state="tired"] .m-tired { display: inline; }
+  #panther[data-state="tired"] .lid { transform: translateY(13px); }
+  #panther[data-state="tired"] .browL { transform: translateY(7px) rotate(-12deg); }
+  #panther[data-state="tired"] .browR { transform: translateY(7px) rotate(12deg); }
+  #panther[data-state="tired"] .head-pose { transform: rotate(9deg) translateY(12px); }
+  #panther[data-state="tired"] .pose { transform: translateY(8px) scale(1,.985); }
+  #panther[data-state="tired"] .armL { transform: rotate(5deg); }
+  #panther[data-state="tired"] .armR { transform: rotate(-5deg); }
+  #panther[data-state="tired"] .zzz { display: inline; }
+  #panther[data-state="tired"] .yawn { transform-origin: 200px 256px; animation: yawn 3.6s ease-in-out infinite; }
+  #panther[data-state="tired"] .body-bob, #panther[data-state="tired"] .head-bob { animation-duration: 5.2s; }
+  #panther[data-state="tired"] .tail { animation-duration: 6s; }
+  @keyframes yawn { 0%,100% { transform: scale(.55); } 45%,60% { transform: scale(1.1,1.2); } }
+  .z1 { animation: zfloat 3s ease-out infinite; }
+  .z2 { animation: zfloat 3s ease-out infinite .9s; }
+  .z3 { animation: zfloat 3s ease-out infinite 1.8s; }
+  @keyframes zfloat { 0% { opacity: 0; transform: translate(0,12px) scale(.6); } 25% { opacity: 1; }
+    100% { opacity: 0; transform: translate(14px,-36px) scale(1.15); } }
+
+  #panther .blinking .eyeball { transform: scaleY(.08); }
+  #panther .eyeball { transition: transform .07s ease; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #panther *, .confetti i, .bubble { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>Panther</h1>
+    <span class="tag">Maskottchen · Prototyp v1</span>
+  </header>
+
+  <section class="stage" id="stage">
+    <div class="bubble" id="bubble"></div>
+
+    <svg id="panther" viewBox="0 0 400 470" role="img" aria-label="Panther-Maskottchen" data-state="neutral">
+      <defs>
+        <radialGradient id="headGrad" cx="50%" cy="38%" r="72%">
+          <stop offset="0" stop-color="#2d3044"/>
+          <stop offset="1" stop-color="#1a1c26"/>
+        </radialGradient>
+        <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2a2d3e"/>
+          <stop offset="1" stop-color="#1b1d27"/>
+        </linearGradient>
+        <clipPath id="eyeClip"><ellipse rx="28" ry="24"/></clipPath>
+        <clipPath id="mouthClip"><path d="M158 240 Q200 252 242 240 Q234 296 200 298 Q166 296 158 240 Z"/></clipPath>
+      </defs>
+
+      <!-- Boden-Schatten -->
+      <ellipse cx="200" cy="462" rx="130" ry="9" fill="#000" opacity=".35"/>
+
+      <g class="pose">
+        <!-- Schwanz -->
+        <g class="tail">
+          <path d="M290 412 C360 418 392 350 366 292 C355 266 372 250 388 262" fill="none" stroke="#1d1f2a" stroke-width="26" stroke-linecap="round"/>
+          <path d="M290 412 C360 418 392 350 366 292 C355 266 372 250 388 262" fill="none" stroke="#2a2d3e" stroke-width="18" stroke-linecap="round"/>
+        </g>
+
+        <g class="body-bob">
+          <!-- Rumpf -->
+          <path d="M96 470 C96 372 140 322 200 322 C260 322 304 372 304 470 Z" fill="url(#bodyGrad)"/>
+          <!-- Tanktop -->
+          <path d="M128 470 C128 392 148 346 174 330 Q200 356 226 330 C252 346 272 392 272 470 Z" fill="#c6ff3d"/>
+          <path d="M174 330 Q200 356 226 330" fill="none" stroke="#a7dd1f" stroke-width="5" stroke-linecap="round"/>
+          <!-- Hantel-Logo -->
+          <g fill="#14160b">
+            <rect x="172" y="410" width="12" height="38" rx="4"/>
+            <rect x="216" y="410" width="12" height="38" rx="4"/>
+            <rect x="162" y="418" width="9" height="22" rx="3"/>
+            <rect x="229" y="418" width="9" height="22" rx="3"/>
+            <rect x="182" y="426" width="36" height="6" rx="3"/>
+          </g>
+
+          <!-- Arme -->
+          <g class="arm armL">
+            <rect x="100" y="338" width="44" height="106" rx="22" fill="#262939"/>
+            <rect x="106" y="344" width="10" height="70" rx="5" fill="#33364b" opacity=".6"/>
+            <circle cx="122" cy="440" r="24" fill="#2a2d3e"/>
+            <circle cx="112" cy="448" r="3" fill="#13141b" opacity=".55"/>
+            <circle cx="122" cy="452" r="3" fill="#13141b" opacity=".55"/>
+            <circle cx="132" cy="448" r="3" fill="#13141b" opacity=".55"/>
+          </g>
+          <g class="arm armR">
+            <rect x="256" y="338" width="44" height="106" rx="22" fill="#262939"/>
+            <rect x="284" y="344" width="10" height="70" rx="5" fill="#33364b" opacity=".6"/>
+            <circle cx="278" cy="440" r="24" fill="#2a2d3e"/>
+            <circle cx="268" cy="448" r="3" fill="#13141b" opacity=".55"/>
+            <circle cx="278" cy="452" r="3" fill="#13141b" opacity=".55"/>
+            <circle cx="288" cy="448" r="3" fill="#13141b" opacity=".55"/>
+          </g>
+        </g>
+
+        <!-- Hals -->
+        <rect x="150" y="270" width="100" height="70" rx="30" fill="#1f212c"/>
+
+        <g class="head-pose">
+          <g class="head-bob">
+            <!-- Ohren -->
+            <g>
+              <circle cx="116" cy="96" r="44" fill="#1c1e28"/>
+              <circle cx="118" cy="102" r="26" fill="#d9708f"/>
+              <circle cx="118" cy="106" r="17" fill="#b9506f"/>
+              <circle cx="284" cy="96" r="44" fill="#1c1e28"/>
+              <circle cx="282" cy="102" r="26" fill="#d9708f"/>
+              <circle cx="282" cy="106" r="17" fill="#b9506f"/>
+            </g>
+
+            <!-- Kopf + Backenfell -->
+            <path d="M84 196 L52 214 L82 224 L60 250 L102 244 Z" fill="#202330"/>
+            <path d="M316 196 L348 214 L318 224 L340 250 L298 244 Z" fill="#202330"/>
+            <ellipse cx="200" cy="192" rx="130" ry="110" fill="url(#headGrad)"/>
+            <!-- Stirn-Highlights -->
+            <g stroke="#3d4158" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8">
+              <path d="M184 92 L190 112"/>
+              <path d="M200 88 L200 112"/>
+              <path d="M216 92 L210 112"/>
+            </g>
+
+            <!-- Schnauze -->
+            <ellipse cx="170" cy="238" rx="36" ry="30" fill="#474b62"/>
+            <ellipse cx="230" cy="238" rx="36" ry="30" fill="#474b62"/>
+            <ellipse cx="200" cy="236" rx="40" ry="30" fill="#4a4e66"/>
+            <!-- Barthaare -->
+            <g stroke="#8d93b0" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".75">
+              <path d="M138 232 Q100 220 66 222"/>
+              <path d="M138 242 Q100 244 68 254"/>
+              <path d="M262 232 Q300 220 334 222"/>
+              <path d="M262 242 Q300 244 332 254"/>
+            </g>
+            <g fill="#2a2d3d">
+              <circle cx="158" cy="236" r="2.6"/><circle cx="170" cy="242" r="2.6"/><circle cx="153" cy="247" r="2.6"/>
+              <circle cx="242" cy="236" r="2.6"/><circle cx="230" cy="242" r="2.6"/><circle cx="247" cy="247" r="2.6"/>
+            </g>
+
+            <!-- Nase -->
+            <path d="M182 207 Q200 197 218 207 Q216 224 200 230 Q184 224 182 207 Z" fill="#e8799a"/>
+            <ellipse cx="193" cy="208" rx="6" ry="2.8" fill="#fff" opacity=".55"/>
+
+            <!-- Münder -->
+            <g class="m m-neutral" fill="none" stroke="#12131b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M200 230 V241"/>
+              <path d="M200 241 Q184 256 164 246"/>
+              <path d="M200 241 Q224 254 244 234"/>
+              <path d="M246 232 l5 -5" stroke-width="3.5"/>
+              <path d="M226 247 L234 262 L240 244" fill="#fff" stroke="none"/>
+            </g>
+            <g class="m m-proud" fill="none" stroke="#12131b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M200 230 V241"/>
+              <path d="M200 241 Q176 270 148 244"/>
+              <path d="M200 241 Q224 270 252 244"/>
+              <path d="M150 243 l-6 -6 M250 243 l6 -6" stroke-width="3.5"/>
+            </g>
+            <g class="m m-celebrate">
+              <path d="M158 240 Q200 252 242 240 Q234 296 200 298 Q166 296 158 240 Z" fill="#1a0e16"/>
+              <g clip-path="url(#mouthClip)"><ellipse cx="200" cy="296" rx="26" ry="20" fill="#e8799a"/></g>
+              <path d="M174 244 L180 258 L188 246 Z M226 246 L220 258 L212 246 Z" fill="#fff"/>
+              <path d="M200 230 V243" stroke="#12131b" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+              <path d="M158 240 Q200 252 242 240 Q234 296 200 298 Q166 296 158 240 Z" fill="none" stroke="#12131b" stroke-width="4.5" stroke-linejoin="round"/>
+            </g>
+            <g class="m m-annoyed" fill="none" stroke="#12131b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M200 230 V240"/>
+              <path d="M168 258 Q200 244 234 260"/>
+              <path d="M226 260 l4 5" stroke-width="3.5"/>
+            </g>
+            <g class="m m-tired">
+              <g class="yawn">
+                <ellipse cx="200" cy="256" rx="16" ry="19" fill="#1a0e16" stroke="#12131b" stroke-width="4"/>
+                <ellipse cx="200" cy="266" rx="9" ry="7" fill="#e8799a"/>
+              </g>
+              <path d="M200 230 V240" stroke="#12131b" stroke-width="4.5" stroke-linecap="round"/>
+            </g>
+
+            <!-- Augenbrauen -->
+            <g transform="translate(150 126)"><g class="brow browL">
+              <path d="M-30 4 Q0 -8 30 2" fill="none" stroke="#7a80a3" stroke-width="8" stroke-linecap="round"/></g></g>
+            <g transform="translate(250 126)"><g class="brow browR">
+              <path d="M-30 2 Q0 -8 30 4" fill="none" stroke="#7a80a3" stroke-width="8" stroke-linecap="round"/></g></g>
+
+            <!-- Auge links -->
+            <g transform="translate(150 176)">
+              <g class="eyeball">
+                <g clip-path="url(#eyeClip)">
+                  <ellipse rx="28" ry="24" fill="#ffd23a"/>
+                  <ellipse rx="25" ry="21" fill="none" stroke="#f2a516" stroke-width="6"/>
+                  <g class="pupil"><ellipse rx="7.5" ry="19" fill="#0d0e13"/><circle cx="-9" cy="-9" r="5.5" fill="#fff"/><circle cx="7" cy="10" r="2.6" fill="#fff" opacity=".8"/></g>
+                  <g class="lid lidL"><rect x="-40" y="-70" width="80" height="70" fill="#262938"/><line x1="-40" x2="40" y1="0" y2="0" stroke="#0d0e13" stroke-width="5"/></g>
+                </g>
+                <ellipse rx="28" ry="24" fill="none" stroke="#0d0e13" stroke-width="4"/>
+              </g>
+              <path class="arc" d="M-26 10 Q0 -26 26 10" fill="none" stroke="#ffd23a" stroke-width="9" stroke-linecap="round"/>
+            </g>
+            <!-- Auge rechts -->
+            <g transform="translate(250 176)">
+              <g class="eyeball">
+                <g clip-path="url(#eyeClip)">
+                  <ellipse rx="28" ry="24" fill="#ffd23a"/>
+                  <ellipse rx="25" ry="21" fill="none" stroke="#f2a516" stroke-width="6"/>
+                  <g class="pupil"><ellipse rx="7.5" ry="19" fill="#0d0e13"/><circle cx="-9" cy="-9" r="5.5" fill="#fff"/><circle cx="7" cy="10" r="2.6" fill="#fff" opacity=".8"/></g>
+                  <g class="lid lidR"><rect x="-40" y="-70" width="80" height="70" fill="#262938"/><line x1="-40" x2="40" y1="0" y2="0" stroke="#0d0e13" stroke-width="5"/></g>
+                </g>
+                <ellipse rx="28" ry="24" fill="none" stroke="#0d0e13" stroke-width="4"/>
+              </g>
+              <path class="arc" d="M-26 10 Q0 -26 26 10" fill="none" stroke="#ffd23a" stroke-width="9" stroke-linecap="round"/>
+            </g>
+
+            <!-- Schweißtropfen (genervt) -->
+            <path class="sweat" d="M312 118 Q322 138 312 150 Q300 138 312 118 Z" fill="#7ad7ff" stroke="#3aa8d8" stroke-width="2.5"/>
+
+            <!-- Zzz (müde) -->
+            <g class="zzz" font-family="system-ui, sans-serif" font-weight="800" fill="#c6ff3d">
+              <text class="z1" x="318" y="84" font-size="30">Z</text>
+              <text class="z2" x="338" y="56" font-size="24">Z</text>
+              <text class="z3" x="354" y="32" font-size="18">z</text>
+            </g>
+          </g>
+        </g>
+      </g>
+    </svg>
+    <div class="confetti" id="confetti"></div>
+  </section>
+
+  <nav class="chips" id="chips" aria-label="Zustand wählen">
+    <button class="chip" data-state="neutral" aria-pressed="true">Normal</button>
+    <button class="chip" data-state="proud" aria-pressed="false">Stolz</button>
+    <button class="chip" data-state="celebrate" aria-pressed="false">Feiert</button>
+    <button class="chip" data-state="annoyed" aria-pressed="false">Genervt</button>
+    <button class="chip" data-state="tired" aria-pressed="false">Müde</button>
+  </nav>
+
+  <div class="info" id="info"></div>
+  <div class="hint">Tipp auf den Panther für einen neuen Spruch · seine Augen folgen deinem Finger</div>
+</main>
+
+<script>
+(() => {
+  const svg = document.getElementById('panther');
+  const bubble = document.getElementById('bubble');
+  const info = document.getElementById('info');
+  const stage = document.getElementById('stage');
+  const confetti = document.getElementById('confetti');
+  const chips = [...document.querySelectorAll('.chip')];
+
+  const STATES = {
+    neutral: {
+      glow: '#c6ff3d',
+      trigger: 'Home-Screen an einem normalen Tag.',
+      lines: [
+        'Na? Hantel oder Sofa. Ich urteile nicht. (Doch.)',
+        'Ich hab schon aufgewärmt. Du hast nur geguckt.',
+        'Heute Pull-Day. Zeig mir, was du hast.',
+        'Kurze Frage: Warum stehen wir hier noch rum?'
+      ]
+    },
+    proud: {
+      glow: '#ffd23a',
+      trigger: 'Streak ab 7 Tagen, Level-Up, Wochenziel erreicht.',
+      lines: [
+        '7 Tage am Stück. Fast schon verdächtig.',
+        'Du wirst stärker. Ich tu so, als wär das normal.',
+        'Level 12. Ich sag nix. Ich grinse nur.',
+        'Konstanz schlägt Motivation. Du hast beides.'
+      ]
+    },
+    celebrate: {
+      glow: '#ff5fa2',
+      trigger: 'Neuer Rekord, Workout abgeschlossen, Skill-Stufe geschafft.',
+      lines: [
+        'NEUER REKORD! Ich bin nicht gerührt. Du bist gerührt.',
+        'Workout geschafft. Die Hantel hat Respekt.',
+        'Muscle-Up gelandet! Ich verbeuge mich. Ganz kurz.',
+        'Boom. Das war sauber.'
+      ]
+    },
+    annoyed: {
+      glow: '#ff6a4d',
+      trigger: 'Nach 3 Tagen ohne Training oder wenn der Streak reißt.',
+      lines: [
+        '3 Tage Pause. Die Hantel hat schon gefragt.',
+        'Ich warte. Mit Absicht sehr hörbar.',
+        'Dein Streak ist weg. Ich bin nicht sauer. Nur… enttäuscht.',
+        'Das Sofa führt gerade 3:0.'
+      ]
+    },
+    tired: {
+      glow: '#7a8cff',
+      trigger: 'Ruhetag oder spätabends nach 22 Uhr.',
+      lines: [
+        'Es ist 23 Uhr. Training morgen, versprochen?',
+        'Zzz… Pausentag. Ich nenn das Regeneration.',
+        'Muskeln wachsen im Schlaf. Ich geh mit gutem Beispiel voran.'
+      ]
+    }
+  };
+
+  let state = 'neutral';
+  const last = {};
+
+  function pick(name) {
+    const arr = STATES[name].lines;
+    let i;
+    do { i = Math.floor(Math.random() * arr.length); } while (arr.length > 1 && i === last[name]);
+    last[name] = i;
+    return arr[i];
+  }
+
+  function say(text) {
+    bubble.textContent = text;
+    bubble.classList.remove('pop');
+    void bubble.offsetWidth;
+    bubble.classList.add('pop');
+  }
+
+  function burst() {
+    confetti.innerHTML = '';
+    const colors = ['#c6ff3d', '#ffd23a', '#ff5fa2', '#ffffff', '#7ad7ff'];
+    for (let n = 0; n < 34; n++) {
+      const p = document.createElement('i');
+      p.style.background = colors[n % colors.length];
+      p.style.setProperty('--dx', (Math.random() * 360 - 180) + 'px');
+      p.style.setProperty('--dy', (Math.random() * 260 + 60) + 'px');
+      p.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+      p.style.animationDelay = (Math.random() * 0.15) + 's';
+      confetti.appendChild(p);
+    }
+    setTimeout(() => { confetti.innerHTML = ''; }, 2200);
+  }
+
+  function setState(name, newLine = true) {
+    state = name;
+    svg.dataset.state = name;
+    stage.style.setProperty('--glow', STATES[name].glow);
+    document.documentElement.style.setProperty('--glow', STATES[name].glow);
+    chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.state === name)));
+    info.innerHTML = '<b>Auslöser in der App:</b> ' + STATES[name].trigger;
+    if (newLine) say(pick(name));
+    if (name === 'celebrate') burst();
+    if (name === 'annoyed') { svg.style.setProperty('--px', '9px'); svg.style.setProperty('--py', '2px'); }
+    else if (name !== 'neutral') { svg.style.setProperty('--px', '0px'); svg.style.setProperty('--py', '0px'); }
+  }
+
+  chips.forEach(c => c.addEventListener('click', () => setState(c.dataset.state)));
+  svg.addEventListener('click', () => { say(pick(state)); if (state === 'celebrate') burst(); });
+
+  // Augen folgen dem Zeiger
+  window.addEventListener('pointermove', (e) => {
+    if (state === 'annoyed') return;
+    const r = svg.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height * 0.38;
+    const dx = e.clientX - cx, dy = e.clientY - cy;
+    const d = Math.hypot(dx, dy) || 1;
+    const k = Math.min(1, d / 220);
+    svg.style.setProperty('--px', (dx / d * 7 * k).toFixed(1) + 'px');
+    svg.style.setProperty('--py', (dy / d * 4 * k).toFixed(1) + 'px');
+  });
+
+  // Zufälliges Blinzeln
+  function blink() {
+    svg.classList.add('blinking');
+    setTimeout(() => svg.classList.remove('blinking'), 120);
+    setTimeout(blink, 2200 + Math.random() * 3200);
+  }
+  setTimeout(blink, 1800);
+
+  // Start
+  const q = new URLSearchParams(location.search).get('state');
+  setState(STATES[q] ? q : 'neutral');
+})();
+</script>
+</body>
+</html>
