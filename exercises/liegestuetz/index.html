@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Liegestütz – Muskelanimation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html,body{margin:0;background:#05070b;height:100%}
+  body{display:flex;align-items:center;justify-content:center}
+  canvas{max-width:100vw;max-height:100vh;aspect-ratio:1080/1350;background:#0a0d14}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1350"></canvas>
+<script>
+/* ============ Liegestütz – anatomische Muskelanimation (Canvas, deterministisch in t) ============ */
+const W = 1080, H = 1350;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"Helvetica Neue", Helvetica, Arial, "DejaVu Sans", sans-serif';
+
+const REPS = 3, PERIOD = 4.0;          // 3 Wiederholungen à 4 s
+const DURATION = REPS * PERIOD;        // 12 s
+
+/* ---------- Helfer ---------- */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+
+const STOPS = [[0, [74, 38, 46]], [0.3, [128, 36, 40]], [0.6, [222, 62, 38]], [0.85, [255, 140, 52]], [1, [255, 208, 110]]];
+function heat(a) {
+  a = clamp(a);
+  for (let i = 1; i < STOPS.length; i++) {
+    if (a <= STOPS[i][0]) {
+      const [t0, c0] = STOPS[i - 1], [t1, c1] = STOPS[i];
+      const f = (a - t0) / (t1 - t0);
+      return c0.map((v, k) => Math.round(lerp(v, c1[k], f)));
+    }
+  }
+  return STOPS[STOPS.length - 1][1];
+}
+const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+/* geschlossener Catmull-Rom-Pfad */
+function smoothPath(p) {
+  const n = p.length;
+  ctx.beginPath();
+  ctx.moveTo(p[0][0], p[0][1]);
+  for (let i = 0; i < n; i++) {
+    const p0 = p[(i - 1 + n) % n], p1 = p[i], p2 = p[(i + 1) % n], p3 = p[(i + 2) % n];
+    ctx.bezierCurveTo(
+      p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+      p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6,
+      p2[0], p2[1]);
+  }
+  ctx.closePath();
+}
+
+/* Koordinatensystem (affin): lokal (a,b) -> Welt */
+const frame = (o, A, B) => ({ o, A, B });
+const IDENT = frame([0, 0], [1, 0], [0, 1]);
+const map = (f, a, b) => [f.o[0] + f.A[0] * a + f.B[0] * b, f.o[1] + f.A[1] * a + f.B[1] * b];
+
+/* Muskel zeichnen: Füllung nach Aktivierung, Fasern, Glühen */
+function muscle(f, pts, act, o = {}) {
+  const fiber = o.fiber || [1, 0], spacing = o.spacing || 8;
+  const wp = pts.map(([a, b]) => map(f, a, b));
+  const col = heat(act);
+  ctx.save();
+  // weicher Körper-Schatten (Silhouette)
+  smoothPath(wp);
+  ctx.lineWidth = 9; ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(140,170,255,0.07)'; ctx.stroke();
+  // Glühen
+  if (act > 0.42) {
+    ctx.shadowColor = `rgba(255,${Math.round(150 - 60 * act)},50,${clamp((act - 0.3) * 1.15)})`;
+    ctx.shadowBlur = 14 + 46 * act;
+  }
+  smoothPath(wp);
+  ctx.fillStyle = rgb(col);
+  ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+  // Verlauf (Wölbung)
+  let cx = 0, cy = 0; wp.forEach(q => { cx += q[0]; cy += q[1]; }); cx /= wp.length; cy /= wp.length;
+  let r = 0; wp.forEach(q => { r = Math.max(r, Math.hypot(q[0] - cx, q[1] - cy)); });
+  const g = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.25, 0, cx, cy, r * 1.05);
+  g.addColorStop(0, 'rgba(255,255,255,0.22)'); g.addColorStop(0.6, 'rgba(255,255,255,0.02)'); g.addColorStop(1, 'rgba(0,0,0,0.38)');
+  smoothPath(wp); ctx.fillStyle = g; ctx.fill();
+  // Fasern
+  smoothPath(wp); ctx.clip();
+  const la = pts.map(p => p[0]), lb = pts.map(p => p[1]);
+  const ca = (Math.min(...la) + Math.max(...la)) / 2, cb = (Math.min(...lb) + Math.max(...lb)) / 2;
+  const R = Math.max(Math.max(...la) - Math.min(...la), Math.max(...lb) - Math.min(...lb)) * 0.9 + 20;
+  const fl = Math.hypot(fiber[0], fiber[1]); const fa = fiber[0] / fl, fb = fiber[1] / fl;
+  const na = -fb, nb = fa;
+  let i = 0;
+  for (let k = -R; k <= R; k += spacing, i++) {
+    const wob = Math.sin(k * 0.37) * 3;
+    const p0 = map(f, ca + na * k - fa * R, cb + nb * k - fb * R);
+    const p1 = map(f, ca + na * (k + wob * 0.2) + fa * R, cb + nb * (k + wob * 0.2) + fb * R);
+    ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+    ctx.strokeStyle = (i % 2) ? 'rgba(0,0,0,0.24)' : `rgba(255,${200 + 40 * act | 0},170,${0.06 + 0.10 * act})`;
+    ctx.lineWidth = (i % 2) ? 1.3 : 1.8;
+    ctx.stroke();
+  }
+  ctx.restore();
+  // Kontur
+  ctx.save(); smoothPath(wp);
+  ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(25,3,6,0.75)'; ctx.stroke();
+  ctx.restore();
+}
+
+/* ============ Bewegungsmodell ============ */
+const L = 640;                         // Zehen -> Schulter (Körperachse)
+const T0 = [0, -34];                   // Körperachse beginnt über dem Zehenkontakt
+const U = 140, F = 160;                // Oberarm, Unterarm+Hand
+const A_TOP = Math.asin(261 / L), A_BOT = Math.asin(56 / L);
+const HAND_X = L * Math.cos(A_TOP);
+
+function timeline(t) {
+  const c = ((t % PERIOD) + PERIOD) % PERIOD;
+  let depth, phase;
+  if (c < 1.8) { depth = smooth(c / 1.8); phase = 'down'; }
+  else if (c < 2.1) { depth = 1; phase = 'hold'; }
+  else if (c < 3.7) { depth = 1 - smooth((c - 2.1) / 1.6); phase = 'up'; }
+  else { depth = 0; phase = 'top'; }
+  return { depth, phase, rep: Math.min(REPS, Math.floor(t / PERIOD) + 1) };
+}
+
+function pose(depth) {
+  const al = lerp(A_TOP, A_BOT, depth);
+  const e1 = [Math.cos(al), -Math.sin(al)];
+  const e2 = [-Math.sin(al), -Math.cos(al)];          // Rücken-Seite
+  const S = [T0[0] + e1[0] * L, T0[1] + e1[1] * L];
+  const Hd = [HAND_X, 0];
+  const dx = Hd[0] - S[0], dy = Hd[1] - S[1], d = Math.hypot(dx, dy);
+  const a = (U * U - F * F + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, U * U - a * a));
+  const P = [S[0] + dx * a / d, S[1] + dy * a / d];
+  const n = [-dy / d, dx / d];                         // Ellbogen nach hinten/oben
+  const E = [P[0] + n[0] * h, P[1] + n[1] * h];
+  const dirU = [(E[0] - S[0]) / U, (E[1] - S[1]) / U];
+  const dirF = [(Hd[0] - E[0]) / F, (Hd[1] - E[1]) / F];
+  return {
+    al, e1, e2, S, E, H: Hd,
+    body: frame(T0, e1, e2),
+    upper: frame(S, dirU, [-dirU[1], dirU[0]]),
+    fore: frame(E, dirF, [-dirF[1], dirF[0]]),
+  };
+}
+
+function activations(tl, t) {
+  const d = tl.depth;
+  let prim;
+  if (tl.phase === 'down') prim = 0.36 + 0.46 * d;
+  else if (tl.phase === 'hold') prim = 0.86;
+  else if (tl.phase === 'up') prim = 0.30 + 0.70 * Math.pow(d, 0.75);
+  else prim = 0.30;
+  const sh = 0.03 * Math.sin(t * 9);
+  return {
+    pec: clamp(prim + sh), tri: clamp(prim * 0.97 + sh), delt: clamp(prim * 0.88 + sh),
+    serr: 0.55 + 0.14 * d, abs: 0.62 + 0.05 * Math.sin(t * 2.2), glute: 0.5, quad: 0.44,
+    bic: 0.16, fore: 0.24, calf: 0.14, ham: 0.2, lat: 0.2, trap: 0.24,
+  };
+}
+
+/* ============ Seitenansicht ============ */
+const OX = 84, GY = 686, K = 1.0;      // Bildschirm-Ursprung (Zeh), Boden, Maßstab
+const toScreen = ([x, y]) => [OX + K * x, GY + K * y];
+
+function drawSide(p, A) {
+  ctx.save();
+  ctx.translate(OX, GY); ctx.scale(K, K);
+  const B = p.body;
+
+  // Boden
+  const fg = ctx.createLinearGradient(0, 0, 0, 34);
+  fg.addColorStop(0, 'rgba(120,150,255,0.20)'); fg.addColorStop(1, 'rgba(120,150,255,0)');
+  ctx.fillStyle = fg; ctx.fillRect(-300, 0, 1500, 34);
+  ctx.strokeStyle = 'rgba(160,185,255,0.55)'; ctx.lineWidth = 2.5 / K;
+  ctx.beginPath(); ctx.moveTo(-300, 0); ctx.lineTo(1200, 0); ctx.stroke();
+  // Schatten unter dem Körper
+  const sh = ctx.createRadialGradient(330, 6, 10, 330, 6, 360);
+  sh.addColorStop(0, 'rgba(0,0,0,0.5)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save(); ctx.scale(1, 0.09); ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(330, 6 / 0.09, 360, 0, 7); ctx.fill(); ctx.restore();
+
+  // Knochen-Andeutung (Wirbelsäule, Femur, Tibia, Humerus, Radius)
+  ctx.strokeStyle = 'rgba(230,235,255,0.14)'; ctx.lineWidth = 9 / K * 0.9; ctx.lineCap = 'round';
+  const line = (a, b) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+  line(map(B, 0, 0), map(B, L, 2)); line(p.S, p.E); line(p.E, p.H);
+
+  // Durchgehende Körper-Silhouette (Fleisch-Basis unter den Muskeln)
+  const sil = [[-2, -6], [70, -28], [180, -34], [250, -40], [330, -60], [430, -52], [520, -70], [600, -82], [668, -66], [712, -34],
+               [716, 30], [668, 64], [590, 76], [510, 76], [462, 92], [420, 66], [330, 62], [250, 52], [190, 50], [120, 46], [70, 22]];
+  ctx.save();
+  smoothPath(sil.map(([a, b]) => map(B, a, b)));
+  ctx.fillStyle = '#2a1a22'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(190,205,255,0.28)'; ctx.stroke();
+  ctx.restore();
+  // Kopf (Silhouette mit Gesichtsprofil, schaut nach vorn)
+  ctx.save();
+  const head = [[694, 6], [708, 38], [742, 56], [782, 50], [804, 26], [816, 4], [800, -4], [802, -20], [784, -44], [744, -54], [708, -40]];
+  smoothPath(head.map(([a, b]) => map(B, a, b)));
+  ctx.fillStyle = '#26304a'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(190,205,255,0.4)'; ctx.stroke();
+  const hl = ctx.createLinearGradient(...map(B, 740, 60), ...map(B, 780, -60));
+  hl.addColorStop(0, 'rgba(255,255,255,0.14)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+  smoothPath(head.map(([a, b]) => map(B, a, b))); ctx.fillStyle = hl; ctx.fill();
+  ctx.restore();
+
+  /* --- Beine (hinten -> vorn) --- */
+  // Fuß / Zehen
+  muscle(B, [[2, -6], [30, -10], [72, -14], [74, 14], [34, 18], [4, 8]], 0.10, { spacing: 7 });
+  // Waden
+  muscle(B, [[84, 14], [128, 42], [180, 44], [228, 28], [246, 8], [234, -10], [160, -20], [96, -12]], A.calf, { spacing: 8 });
+  // Oberschenkel hinten (Hamstrings)
+  muscle(B, [[262, 24], [305, 50], [380, 60], [432, 48], [436, 8], [270, 8]], A.ham, { spacing: 8 });
+  // Oberschenkel vorn (Quadrizeps)
+  muscle(B, [[258, -8], [300, -50], [370, -62], [430, -46], [440, -8], [350, -4]], A.quad, { spacing: 8 });
+  // Gesäß
+  muscle(B, [[396, 8], [412, 58], [458, 84], [506, 66], [514, 28], [470, 0]], A.glute, { fiber: [1, -0.55], spacing: 8 });
+
+  /* --- Rumpf --- */
+  // Rückenstrecker / Lat (Basis)
+  muscle(B, [[430, 6], [470, 56], [540, 68], [610, 56], [650, 28], [640, 4]], A.lat, { spacing: 8 });
+  // Rippenkorb-Basis
+  muscle(B, [[560, -16], [610, -62], [650, -48], [662, -6], [640, 36], [585, 40]], 0.14, { fiber: [0.4, 1], spacing: 9 });
+  // Gerader Bauchmuskel + Schrägen
+  muscle(B, [[442, -6], [448, -58], [500, -66], [558, -58], [572, -12], [510, -6]], A.abs, { fiber: [0.12, 1], spacing: 11 });
+  // Sägemuskel (Serratus anterior)
+  muscle(B, [[538, -22], [590, -52], [626, -34], [622, 6], [584, 20], [548, 6]], A.serr, { fiber: [0.7, 1], spacing: 7 });
+  // Trapezius / Nacken
+  muscle(B, [[600, 26], [660, 56], [704, 40], [690, 12], [640, 6]], A.trap, { fiber: [1, -0.4], spacing: 7 });
+
+  /* --- Arm --- */
+  const UA = p.upper, FA = p.fore;
+  // Unterarm
+  muscle(FA, [[-6, -14], [34, -30], [100, -22], [158, -14], [166, 6], [158, 14], [100, 16], [34, 28], [-6, 20]], A.fore, { spacing: 7 });
+  // Bizeps (Vorderseite des Oberarms)
+  muscle(UA, [[14, -10], [48, -34], [92, -34], [128, -16], [132, -2], [90, -6]], A.bic, { spacing: 7 });
+  // Trizeps (Rückseite) – Hauptmuskel
+  muscle(UA, [[0, 10], [38, 36], [92, 40], [126, 24], [140, 4], [138, -10], [96, -8], [30, -4]], A.tri, { spacing: 7 });
+  // Brustmuskel (Pectoralis major) – wirkt am Oberarm
+  muscle(B, [[540, -30], [592, -76], [648, -62], [668, -22], [650, -6], [598, -14], [552, -14]], A.pec, { fiber: [1, -0.35], spacing: 7 });
+  // Vordere Schulter (Deltoideus)
+  muscle(UA, [[-34, -4], [-24, 34], [18, 46], [66, 26], [78, 2], [66, -22], [20, -40], [-22, -34]], A.delt, { fiber: [1, 0.15], spacing: 7 });
+
+  // Gelenke
+  ctx.fillStyle = 'rgba(235,240,255,0.85)';
+  [p.S, p.E, p.H].forEach(q => { ctx.beginPath(); ctx.arc(q[0], q[1], 6, 0, 7); ctx.fill(); });
+  // Hand auf dem Boden
+  ctx.fillStyle = '#1b2230'; ctx.strokeStyle = 'rgba(160,185,255,0.3)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(p.H[0] - 6, -12, 62, 12, 5); ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // Beschriftungen mit Leitlinien
+  const anchors = [
+    { txt: 'Trizeps', lat: 'Trizeps brachii', pt: map(p.upper, 70, 24), lx: 260, a: A.tri },
+    { txt: 'Vordere Schulter', lat: 'Deltoideus anterior', pt: map(p.upper, 22, 36), lx: 590, a: A.delt },
+    { txt: 'Brustmuskel', lat: 'Pectoralis major', pt: map(p.body, 620, -44), lx: 900, a: A.pec },
+  ];
+  anchors.forEach(an => {
+    const sp = toScreen(an.pt), col = heat(0.5 + an.a * 0.5);
+    const ly = 250;
+    ctx.save();
+    ctx.strokeStyle = rgb(col, 0.8); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(an.lx, ly + 36); ctx.lineTo(an.lx, ly + 56); ctx.lineTo(sp[0], sp[1]); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sp[0], sp[1], 5.5, 0, 7); ctx.fill();
+    ctx.strokeStyle = rgb(col); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sp[0], sp[1], 10, 0, 7); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff'; ctx.font = `700 29px ${FONT}`; ctx.fillText(an.txt, an.lx, ly);
+    ctx.fillStyle = rgb(col); ctx.font = `italic 400 19px ${FONT}`; ctx.fillText(an.lat, an.lx, ly + 28);
+    ctx.restore();
+  });
+}
+
+/* ============ Mini-Figuren (vorn / hinten) ============ */
+const mir = pts => pts.map(([x, y]) => [-x, y]);
+const both = pts => [pts, mir(pts)];
+function ell(cx, cy, rx, ry, n = 10) {
+  const o = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; o.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); }
+  return o;
+}
+const TORSO = (() => {
+  const r = [[78, 166], [140, 182], [128, 260], [112, 350], [102, 440], [112, 525]];
+  const l = r.slice().reverse().map(([x, y]) => [-x, y]);
+  return [...r, [0, 545], ...l, [0, 170]];
+})();
+
+function drawMini(cx, top, k, view, A) {
+  ctx.save(); ctx.translate(cx, top); ctx.scale(k, k);
+  const m = (pts, act, o) => muscle(IDENT, pts, act, o);
+  // Silhouette
+  m(ell(0, 70, 44, 56), 0.06, { spacing: 99 });
+  m([[-22, 115], [22, 115], [28, 165], [-28, 165]], 0.08, { spacing: 99 });
+  m(TORSO, 0.09, { fiber: [0, 1], spacing: 12 });
+  both(ell(185, 300, 26, 70)).forEach(s => m(s, 0.08, { fiber: [0, 1], spacing: 9 }));
+  both(ell(200, 440, 20, 70)).forEach(s => m(s, A.fore, { fiber: [0, 1], spacing: 8 }));
+  const legL = [[20, 548], [100, 542], [112, 640], [96, 760], [58, 780], [26, 700]];
+  both(legL).forEach(s => m(s, 0.08, { fiber: [0, 1], spacing: 11 }));
+  both(ell(64, 880, 28, 96)).forEach(s => m(s, view === 'front' ? 0.1 : A.calf, { fiber: [0, 1], spacing: 9 }));
+
+  if (view === 'front') {
+    both([[8, 202], [72, 190], [130, 204], [142, 242], [112, 288], [60, 298], [8, 286]]).forEach(s => m(s, A.pec, { fiber: [1, 0.25], spacing: 8 }));
+    both(ell(162, 206, 40, 54)).forEach(s => m(s, A.delt, { fiber: [0.3, 1], spacing: 8 }));
+    both([[112, 306], [136, 316], [142, 366], [118, 400], [104, 362]]).forEach(s => m(s, A.serr, { fiber: [1, 0.5], spacing: 7 }));
+    [[304, 346], [352, 392], [398, 438]].forEach(([y0, y1]) => {
+      [[6, 52], [-52, -6]].forEach(([x0, x1]) => m([[x0, y0 + 4], [x1, y0 + 4], [x1, y1 - 4], [x0, y1 - 4]], A.abs, { fiber: [0, 1], spacing: 12 }));
+    });
+    both(ell(184, 292, 22, 54)).forEach(s => m(s, A.bic, { fiber: [0, 1], spacing: 8 }));
+    both([[22, 552], [98, 546], [110, 640], [92, 742], [58, 760], [26, 700]]).forEach(s => m(s, A.quad, { fiber: [0, 1], spacing: 9 }));
+  } else {
+    both([[0, 150], [84, 170], [136, 192], [46, 262], [0, 310]]).forEach(s => m(s, A.trap, { fiber: [1, 0.4], spacing: 8 }));
+    both([[112, 232], [132, 300], [102, 424], [40, 436], [12, 336], [58, 262]]).forEach(s => m(s, A.lat, { fiber: [0.5, 1], spacing: 9 }));
+    both(ell(162, 206, 40, 54)).forEach(s => m(s, 0.22, { fiber: [0.3, 1], spacing: 8 }));
+    both(ell(186, 292, 28, 70)).forEach(s => m(s, A.tri, { fiber: [0, 1], spacing: 8 }));
+    both(ell(56, 592, 54, 52)).forEach(s => m(s, A.glute, { fiber: [1, -0.5], spacing: 9 }));
+    both([[20, 660], [98, 656], [106, 740], [90, 770], [34, 770]]).forEach(s => m(s, A.ham, { fiber: [0, 1], spacing: 9 }));
+  }
+  ctx.restore();
+}
+
+/* ============ Overlay ============ */
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+function drawBars(A, tl) {
+  const items = [
+    ['Brustmuskel', 'Pectoralis major', A.pec, 1], ['Trizeps', 'Trizeps brachii', A.tri, 1], ['Vordere Schulter', 'Deltoideus anterior', A.delt, 1],
+    ['Sägemuskel', 'Serratus anterior', A.serr, 0], ['Gerader Bauch', 'Rectus abdominis', A.abs, 0], ['Gesäß', 'Gluteus maximus', A.glute, 0], ['Oberschenkel', 'Quadrizeps', A.quad, 0],
+  ];
+  const x0 = 520, w = 500;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = `700 20px ${FONT}`;
+  ctx.fillText('BEANSPRUCHUNG', x0, 790);
+  let y = 830;
+  items.forEach((it, i) => {
+    if (i === 3) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = `700 17px ${FONT}`; ctx.fillText('STABILISIERUNG', x0, y + 6); y += 44; }
+    const col = heat(it[2]);
+    ctx.fillStyle = '#fff'; ctx.font = `700 25px ${FONT}`; ctx.fillText(it[0], x0, y);
+    ctx.fillStyle = 'rgba(255,255,255,0.42)'; ctx.font = `italic 400 17px ${FONT}`; ctx.fillText(it[1], x0 + 230, y);
+    roundRect(x0, y + 12, w, 14, 7); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
+    roundRect(x0, y + 12, Math.max(14, w * it[2]), 14, 7);
+    const g = ctx.createLinearGradient(x0, 0, x0 + w, 0); g.addColorStop(0, rgb(heat(0.35))); g.addColorStop(1, rgb(col));
+    ctx.shadowColor = rgb(col, 0.7); ctx.shadowBlur = 14 * it[2]; ctx.fillStyle = g; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    y += 62;
+  });
+}
+
+function draw(t) {
+  const tl = timeline(t), p = pose(tl.depth), A = activations(tl, t);
+  ctx.clearRect(0, 0, W, H);
+  // Hintergrund
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0d1220'); bg.addColorStop(0.55, '#090c15'); bg.addColorStop(1, '#06080e');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const rg = ctx.createRadialGradient(540, 470, 40, 540, 470, 640);
+  rg.addColorStop(0, 'rgba(70,90,170,0.20)'); rg.addColorStop(1, 'rgba(70,90,170,0)');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, 900);
+
+  // Titel
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff'; ctx.font = `800 74px ${FONT}`; ctx.fillText('LIEGESTÜTZ', 56, 112);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = `400 28px ${FONT}`; ctx.fillText('Push-up  ·  Brust · Trizeps · Schulter', 58, 160);
+
+  // Phase / Wiederholung
+  const label = { down: 'ABSENKEN', hold: 'UNTEN HALTEN', up: 'HOCHDRÜCKEN', top: 'OBEN – SPANNUNG' }[tl.phase];
+  const pc = tl.phase === 'up' ? heat(0.95) : tl.phase === 'top' ? [120, 190, 255] : heat(0.7);
+  roundRect(716, 66, 308, 62, 31); ctx.fillStyle = rgb(pc, 0.16); ctx.fill();
+  ctx.strokeStyle = rgb(pc, 0.9); ctx.lineWidth = 2; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillStyle = rgb(pc); ctx.font = `800 25px ${FONT}`; ctx.fillText(label, 870, 106);
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = `600 22px ${FONT}`; ctx.fillText(`Wiederholung ${tl.rep} / ${REPS}`, 870, 160);
+
+  drawSide(p, A);
+
+  // Trennlinie
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(56, 730); ctx.lineTo(1024, 730); ctx.stroke();
+
+  // Mini-Figuren
+  drawMini(170, 770, 0.46, 'front', A);
+  drawMini(380, 770, 0.46, 'back', A);
+  ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.font = `700 18px ${FONT}`;
+  ctx.fillText('VORDERSEITE', 170, 1285); ctx.fillText('RÜCKSEITE', 380, 1285);
+
+  drawBars(A, tl);
+
+  // Technik-Tipp
+  ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = `400 22px ${FONT}`;
+  ctx.fillText('Körper bleibt eine Linie  ·  Ellbogen ca. 45° zum Körper  ·  Brust fast bis zum Boden', 540, 1325);
+}
+
+/* Schnittstelle für den Video-Renderer */
+window.DURATION = DURATION;
+window.renderFrame = draw;
+
+const qs = new URLSearchParams(location.search);
+if (qs.has('t')) { draw(parseFloat(qs.get('t'))); }
+else if (!qs.has('static')) {
+  const t0 = performance.now();
+  (function loop(now) { draw(((now - t0) / 1000) % DURATION); requestAnimationFrame(loop); })(t0);
+}
+</script>
+</body>
+</html>
