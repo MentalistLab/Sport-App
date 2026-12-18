@@ -5,10 +5,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Btn, Card, Chip, H1, Label, Muted } from '../components/ui';
 import { C, R } from '../constants/theme';
 import { ensurePermission, remindersSupported, sendTestNotification } from '../lib/reminders';
+import { useAuth } from '../store/auth';
 import { useStore } from '../store/store';
+import { useSync } from '../store/sync';
 
 export default function Settings() {
-  const { state, setSettings, resetData } = useStore();
+  const { state, setSettings, resetData, clearSyncMeta } = useStore();
+  const { session, signOut, deleteAccount } = useAuth();
+  const sync = useSync();
+  const [accErr, setAccErr] = useState<string | null>(null);
   const { settings, history, routines } = state;
   const rem = settings.reminders;
   const [denied, setDenied] = useState(false);
@@ -35,8 +40,20 @@ export default function Settings() {
     }
   };
 
+  const confirmThen = (title: string, msg: string, ok: string, fn: () => void) => {
+    if (Platform.OS === 'web') { if (window.confirm(`${title}\n${msg}`)) fn(); return; }
+    Alert.alert(title, msg, [{ text: 'Abbrechen', style: 'cancel' }, { text: ok, style: 'destructive', onPress: fn }]);
+  };
+  const removeAccount = () => confirmThen('Konto löschen?', 'Dein Konto und alle online gespeicherten Daten werden endgültig gelöscht. Die Daten auf diesem Gerät bleiben erhalten.', 'Konto löschen', async () => {
+    const r = await deleteAccount();
+    if (r.ok) { clearSyncMeta(); setAccErr(null); } else setAccErr(r.error);
+  });
+  const syncLine = sync.state === 'syncing' ? 'Gleicht ab…'
+    : sync.state === 'error' ? `Abgleich fehlgeschlagen: ${sync.error}`
+    : sync.at ? `Zuletzt abgeglichen um ${new Date(sync.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'Noch nicht abgeglichen';
+
   const reset = () => {
-    const msg = `${history.length} Workouts und ${routines.length} Routinen werden gelöscht. Das lässt sich nicht rückgängig machen.`;
+    const msg = `${history.length} Workouts und ${routines.length} Routinen werden gelöscht${session ? ', auch in deinem Konto' : ''}. Das lässt sich nicht rückgängig machen.`;
     if (Platform.OS === 'web') { if (window.confirm(`Alle Daten löschen?\n${msg}`)) resetData(); return; }
     Alert.alert('Alle Daten löschen?', msg, [{ text: 'Abbrechen', style: 'cancel' }, { text: 'Löschen', style: 'destructive', onPress: resetData }]);
   };
@@ -52,6 +69,25 @@ export default function Settings() {
         <Card>
           <Label>Dein Name</Label>
           <TextInput value={settings.name} onChangeText={(name) => setSettings({ name })} placeholder="Wie soll Hantel dich nennen?" placeholderTextColor={C.muted} maxLength={24} style={s.input} />
+        </Card>
+
+        <Card>
+          <Label>Konto & Sicherung</Label>
+          {session ? (
+            <View style={{ gap: 10 }}>
+              <Text style={{ color: C.text, fontWeight: '800' }}>{session.user.email}</Text>
+              <Text style={{ color: sync.state === 'error' ? C.danger : C.muted, fontWeight: '700', fontSize: 13 }}>{syncLine}</Text>
+              <Btn label="Jetzt abgleichen" kind="ghost" small onPress={() => { sync.syncNow(); }} />
+              <Btn label="Abmelden" kind="ghost" small onPress={() => { signOut(); }} />
+              <Btn label="Konto löschen" kind="danger" small onPress={removeAccount} />
+              {accErr && <Text style={{ color: C.danger, fontWeight: '700' }}>{accErr}</Text>}
+            </View>
+          ) : (
+            <View>
+              <Muted style={{ marginBottom: 12 }}>Ohne Konto liegen deine Daten nur auf diesem Gerät. Mit Konto sind sie gesichert und auf mehreren Geräten da.</Muted>
+              <Btn label="Anmelden oder Konto erstellen" onPress={() => router.push('/account')} />
+            </View>
+          )}
         </Card>
 
         <Card>

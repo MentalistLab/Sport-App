@@ -13,3 +13,11 @@ npm run typecheck && npx expo lint
 - `src/store/` Zustand + Speicherung, `src/lib/` Streak, XP, Rekorde, Stimmungslogik
 - `src/data/exercises.ts` 46 Übungen + 4 Vorlagen
 - `assets/mascot/` 25 Maskottchen-Posen
+
+## Konto & Sync (Supabase)
+
+- Projekt „hantel“ (eu-central-1). Schema und Zugriffsregeln: `../supabase/migrations/`.
+- Anmeldung per E-Mail und Passwort (`src/store/auth.tsx`), Abgleich pro Element nach „letzter Schreibzugriff gewinnt“ (`src/lib/sync.ts`).
+- Die App läuft auch ohne Konto; ein laufendes Training bleibt immer nur lokal.
+- `src/config.ts` enthält nur öffentliche Werte (URL, publishable Key). Geschützt sind die Daten durch Row Level Security.
+- Im Supabase-Dashboard unter Authentication > Providers > Email einstellen, ob die E-Mail bestätigt werden muss.

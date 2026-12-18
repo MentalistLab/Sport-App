@@ -4,7 +4,9 @@ import React from 'react';
 import { Text } from 'react-native';
 import { C } from '../constants/theme';
 import { ReminderSync } from '../components/ReminderSync';
+import { AuthProvider } from '../store/auth';
 import { StoreProvider } from '../store/store';
+import { SyncProvider } from '../store/sync';
 
 function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
   return <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}>{emoji}</Text>;
@@ -12,7 +14,9 @@ function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
 
 export default function Layout() {
   return (
+    <AuthProvider>
     <StoreProvider>
+    <SyncProvider>
       <StatusBar style="light" />
       <ReminderSync />
       <Tabs
@@ -28,8 +32,11 @@ export default function Layout() {
         <Tabs.Screen name="workout" options={{ title: 'Training', tabBarIcon: ({ focused }) => <TabIcon emoji="🏋️" focused={focused} /> }} />
         <Tabs.Screen name="exercises" options={{ title: 'Übungen', tabBarIcon: ({ focused }) => <TabIcon emoji="📚" focused={focused} /> }} />
         <Tabs.Screen name="settings" options={{ href: null }} />
+        <Tabs.Screen name="account" options={{ href: null }} />
         <Tabs.Screen name="progress" options={{ title: 'Fortschritt', tabBarIcon: ({ focused }) => <TabIcon emoji="📈" focused={focused} /> }} />
       </Tabs>
+    </SyncProvider>
     </StoreProvider>
+    </AuthProvider>
   );
 }
