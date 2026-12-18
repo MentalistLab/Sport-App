@@ -1,4 +1,5 @@
 import { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import { supabase } from '../lib/supabase';
@@ -11,7 +12,14 @@ type Ctx = {
   signUp: (email: string, password: string) => Promise<Result>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<Result>;
+  resetPassword: (email: string) => Promise<Result>;
+  exchangeCode: (code: string) => Promise<Result>;
+  updatePassword: (password: string) => Promise<Result>;
 };
+
+/** Ziel der Links in E-Mails (öffnet die App bzw. die Web-Seite auf diesem Gerät). */
+export const confirmUrl = () => Linking.createURL('auth-confirm');
+export const resetUrl = () => Linking.createURL('auth-reset');
 const AuthCtx = createContext<Ctx | null>(null);
 
 export function germanError(message: string): string {
@@ -48,11 +56,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return error ? { ok: false, error: germanError(error.message) } : { ok: true };
     },
     signUp: async (email, password) => {
-      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: confirmUrl() } });
       if (error) return { ok: false, error: germanError(error.message) };
       return { ok: true, needsConfirm: !data.session };
     },
     signOut: async () => { await supabase.auth.signOut(); },
+    resetPassword: async (email) => {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: resetUrl() });
+      return error ? { ok: false, error: germanError(error.message) } : { ok: true };
+    },
+    exchangeCode: async (code) => {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      return error ? { ok: false, error: germanError(error.message) } : { ok: true };
+    },
+    updatePassword: async (password) => {
+      const { error } = await supabase.auth.updateUser({ password });
+      return error ? { ok: false, error: germanError(error.message) } : { ok: true };
+    },
     deleteAccount: async () => {
       const { error } = await supabase.rpc('delete_my_account');
       if (error) return { ok: false, error: germanError(error.message) };

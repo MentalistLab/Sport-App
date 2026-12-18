@@ -33,6 +33,8 @@ export default function Layout() {
         <Tabs.Screen name="exercises" options={{ title: 'Übungen', tabBarIcon: ({ focused }) => <TabIcon emoji="📚" focused={focused} /> }} />
         <Tabs.Screen name="settings" options={{ href: null }} />
         <Tabs.Screen name="account" options={{ href: null }} />
+        <Tabs.Screen name="auth-confirm" options={{ href: null }} />
+        <Tabs.Screen name="auth-reset" options={{ href: null }} />
         <Tabs.Screen name="progress" options={{ title: 'Fortschritt', tabBarIcon: ({ focused }) => <TabIcon emoji="📈" focused={focused} /> }} />
       </Tabs>
     </SyncProvider>

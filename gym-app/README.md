@@ -21,3 +21,9 @@ npm run typecheck && npx expo lint
 - Die App läuft auch ohne Konto; ein laufendes Training bleibt immer nur lokal.
 - `src/config.ts` enthält nur öffentliche Werte (URL, publishable Key). Geschützt sind die Daten durch Row Level Security.
 - Im Supabase-Dashboard unter Authentication > Providers > Email einstellen, ob die E-Mail bestätigt werden muss.
+
+### Links aus E-Mails (Bestätigen, Passwort zurücksetzen)
+
+- PKCE-Ablauf: Der Link öffnet `hantel://auth-confirm?code=…` bzw. `hantel://auth-reset?code=…`; die App löst den Code ein (`src/components/AuthCallback.tsx`).
+- Im Supabase-Dashboard unter Authentication > URL Configuration müssen die Ziele erlaubt sein:
+  `hantel://**` (fertige App), `exp://**` (Expo Go beim Entwickeln) und später die Web-Adresse. Sonst leitet Supabase auf die „Site URL“ um.

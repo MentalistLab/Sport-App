@@ -8,5 +8,6 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    flowType: 'pkce', // Links aus E-Mails liefern einen Code, der nur auf diesem Gerät eingelöst werden kann
   },
 });

@@ -9,7 +9,7 @@ import { MOODS } from '../lib/mascot';
 import { useAuth } from '../store/auth';
 
 export default function Account() {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, resetPassword } = useAuth();
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
@@ -18,6 +18,17 @@ export default function Account() {
   const [info, setInfo] = useState<string | null>(null);
 
   const back = () => (router.canGoBack() ? router.back() : router.navigate('/settings'));
+
+  const forgot = async () => {
+    setError(null); setInfo(null);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Trag oben deine E-Mail-Adresse ein, dann schicken wir dir einen Link.');
+    setBusy(true);
+    const r = await resetPassword(email);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    // Bewusst neutral: verrät nicht, ob es zu der Adresse ein Konto gibt.
+    setInfo('Wenn es zu dieser Adresse ein Konto gibt, haben wir dir eine E-Mail mit einem Link geschickt. Öffne ihn auf diesem Handy.');
+  };
 
   const submit = async () => {
     setError(null); setInfo(null);
@@ -53,6 +64,7 @@ export default function Account() {
             {error && <Text style={s.error}>{error}</Text>}
             {info && <Text style={s.info}>{info}</Text>}
             <Btn label={busy ? 'Einen Moment…' : mode === 'in' ? 'Anmelden' : 'Konto erstellen'} onPress={busy ? () => {} : submit} />
+            {mode === 'in' && <Btn label="Passwort vergessen?" kind="ghost" small onPress={busy ? () => {} : forgot} />}
           </Card>
 
           <Btn label={mode === 'in' ? 'Neu hier? Konto erstellen' : 'Schon ein Konto? Anmelden'} kind="ghost" small onPress={() => { setMode(mode === 'in' ? 'up' : 'in'); setError(null); setInfo(null); }} />
