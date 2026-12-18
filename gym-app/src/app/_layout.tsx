@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { Text } from 'react-native';
 import { C } from '../constants/theme';
+import { ReminderSync } from '../components/ReminderSync';
 import { StoreProvider } from '../store/store';
 
 function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
@@ -13,6 +14,7 @@ export default function Layout() {
   return (
     <StoreProvider>
       <StatusBar style="light" />
+      <ReminderSync />
       <Tabs
         screenOptions={{
           headerShown: false,

@@ -19,9 +19,9 @@ export function Btn({ label, onPress, kind = 'primary', style, small }: {
   );
 }
 
-export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+export function Chip({ label, on, onPress, compact }: { label: string; on: boolean; onPress: () => void; compact?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={[s.chip, on && { backgroundColor: C.accent, borderColor: C.accent }]}>
+    <Pressable onPress={onPress} style={[s.chip, compact && { paddingHorizontal: 9 }, on && { backgroundColor: C.accent, borderColor: C.accent }]}>
       <Text style={[s.chipText, on && { color: C.accentText }]}>{label}</Text>
     </Pressable>
   );

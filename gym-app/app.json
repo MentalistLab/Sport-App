@@ -29,6 +29,13 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 220
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#b8f53c"
+        }
       ]
     ],
     "experiments": {
