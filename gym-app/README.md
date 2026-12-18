@@ -27,3 +27,13 @@ npm run typecheck && npx expo lint
 - PKCE-Ablauf: Der Link öffnet `hantel://auth-confirm?code=…` bzw. `hantel://auth-reset?code=…`; die App löst den Code ein (`src/components/AuthCallback.tsx`).
 - Im Supabase-Dashboard unter Authentication > URL Configuration müssen die Ziele erlaubt sein:
   `hantel://**` (fertige App), `exp://**` (Expo Go beim Entwickeln) und später die Web-Adresse. Sonst leitet Supabase auf die „Site URL“ um.
+
+## Web-Version veröffentlichen (Expo Hosting)
+
+```bash
+cd gym-app
+npm run build:web                 # baut dist/ und ergänzt Startbildschirm-Symbol und Vollbild-Tags
+npx eas-cli deploy --prod         # lädt dist/ nach https://hantel.expo.app hoch
+```
+
+Hinweis: Die Web-Version hat keine Erinnerungen (die gibt es nur in der Handy-App). Die Redirect-URL `https://hantel.expo.app/**` muss in Supabase eingetragen sein, damit Mail-Links in der Web-Version zurückführen.
