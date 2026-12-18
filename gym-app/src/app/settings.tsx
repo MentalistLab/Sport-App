@@ -140,9 +140,17 @@ export default function Settings() {
         <Card>
           <Label>Deine Daten</Label>
           <Text style={{ color: C.text, fontWeight: '800' }}>{history.length} Workouts · {routines.length} Routinen</Text>
-          <Muted style={{ marginTop: 4, marginBottom: 12 }}>Die Daten liegen nur auf diesem Gerät. Exportier sie regelmäßig als Backup.</Muted>
+          <Muted style={{ marginTop: 4, marginBottom: 12 }}>{session ? 'Deine Daten sind auf diesem Gerät und in deinem Konto gespeichert. Ein Backup als Datei schadet trotzdem nicht.' : 'Die Daten liegen nur auf diesem Gerät. Exportier sie regelmäßig als Backup.'}</Muted>
           <Btn label="Backup exportieren" kind="ghost" onPress={exportData} />
           <Btn label="Alle Daten löschen" kind="danger" small onPress={reset} style={{ marginTop: 10 }} />
+        </Card>
+
+        <Card>
+          <Label>Rechtliches</Label>
+          <View style={{ gap: 10 }}>
+            <Btn label="Datenschutzerklärung" kind="ghost" small onPress={() => router.push('/datenschutz')} />
+            <Btn label="Impressum" kind="ghost" small onPress={() => router.push('/impressum')} />
+          </View>
         </Card>
 
         <Muted style={{ textAlign: 'center', marginTop: 8 }}>Hantel · Version 0.1</Muted>

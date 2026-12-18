@@ -32,3 +32,7 @@ Apple „App Privacy“ und Google „Data safety“, Stand des Codes:
 | Tracking über andere Apps | Nein | – | – |
 
 Außerdem: Daten werden bei der Übertragung verschlüsselt. Löschen des Kontos ist in der App möglich (das verlangen beide Stores).
+
+## In der App
+
+Die Texte stehen auch in der App unter **Einstellungen → Rechtliches** (`gym-app/src/data/legal.ts`). Deine Angaben trägst du dort **einmal** in `LEGAL_CONFIG` ein. Solange noch ein Wert in `[eckigen Klammern]` steht, zeigt die App oben den Hinweis „Entwurf“. Wenn du die Texte hier in `legal/*.md` änderst, ändere sie bitte auch in `legal.ts`.
